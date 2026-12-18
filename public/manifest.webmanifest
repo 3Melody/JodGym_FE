@@ -1,0 +1,10 @@
+{
+  "name": "JodGym (จดยิม)",
+  "short_name": "JodGym",
+  "description": "แอปจดตารางซ้อมเวทเทรนนิ่ง (Progressive Overload) และแคลอรี่/มาโครแบบ Offline-First",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "orientation": "portrait"
+}
