@@ -2,48 +2,58 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
-  Outlet,
+  lazyRouteComponent,
 } from '@tanstack/react-router';
-import { Dumbbell } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { AppShell } from '@/components/layout/AppShell';
+import { AuthScreen } from '@/features/auth/components/AuthScreen';
+import { NutritionScreen } from '@/features/nutrition/components/NutritionScreen';
+import { SettingsScreen } from '@/features/settings/components/SettingsScreen';
+import { WorkoutScreen } from '@/features/workout/components/WorkoutScreen';
 
 const rootRoute = createRootRoute({
-  component: () => (
-    <div className="min-h-dvh bg-background text-foreground flex flex-col">
-      <header className="border-b border-border px-4 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Dumbbell className="h-5 w-5 text-primary" />
-          <span className="font-bold tracking-tight text-lg">JodGym (จดยิม)</span>
-        </div>
-        <Badge variant="secondary">Offline-First Ready</Badge>
-      </header>
-      <main className="flex-1 p-4 max-w-md mx-auto w-full">
-        <Outlet />
-      </main>
-    </div>
-  ),
+  component: AppShell,
 });
 
-const indexRoute = createRoute({
+const indexWorkoutRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
-  component: () => (
-    <Card>
-      <CardHeader>
-        <CardTitle>พร้อมลุยซ้อมวันนี้</CardTitle>
-      </CardHeader>
-      <CardContent className="text-sm text-muted-foreground space-y-2">
-        <p>
-          Milestone 1 Foundation: ระบบคำนวณ Progressive Overload (Epley e1RM) และ Macro
-          Aggregation พร้อมใช้งานแบบ 100% Type-Safe
-        </p>
-      </CardContent>
-    </Card>
+  component: WorkoutScreen,
+});
+
+const nutritionRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/nutrition',
+  component: NutritionScreen,
+});
+
+const analyticsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/analytics',
+  component: lazyRouteComponent(
+    () => import('@/features/analytics/components/AnalyticsScreen'),
+    'AnalyticsScreen',
   ),
 });
 
-const routeTree = rootRoute.addChildren([indexRoute]);
+const settingsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings',
+  component: SettingsScreen,
+});
+
+const loginRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/login',
+  component: AuthScreen,
+});
+
+const routeTree = rootRoute.addChildren([
+  indexWorkoutRoute,
+  nutritionRoute,
+  analyticsRoute,
+  settingsRoute,
+  loginRoute,
+]);
 
 export const router = createRouter({
   routeTree,
