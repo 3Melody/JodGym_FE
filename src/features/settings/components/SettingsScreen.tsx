@@ -3,13 +3,16 @@ import {
   ChevronRight,
   LogOut,
   RefreshCw,
+  Sparkles,
   Trash2,
   UserRound,
 } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useState } from 'react';
+import { VersionHistoryDialog } from '@/components/layout/VersionUpdateDialog';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { APP_RELEASES, APP_VERSION } from '@/config/releases';
 import {
   Dialog,
   DialogContent,
@@ -60,6 +63,7 @@ export function SettingsScreen() {
   const [savedNotice, setSavedNotice] = useState(false);
 
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [versionDialogOpen, setVersionDialogOpen] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -368,7 +372,28 @@ export function SettingsScreen() {
         </CardContent>
       </Card>
 
-      {/* 4. Account & Local Data Deletion */}
+      {/* 4. App Version & Changelog History */}
+      <button
+        type="button"
+        onClick={() => setVersionDialogOpen(true)}
+        className="glass flex min-h-[72px] w-full items-center gap-3.5 rounded-3xl p-4 text-left transition-opacity active:opacity-75"
+      >
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand/15 text-brand">
+          <Sparkles className="h-5 w-5" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold">เวอร์ชันแอปและสิ่งที่อัปเดต</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {APP_RELEASES[0]?.title ?? 'ดูรายละเอียดการอัปเดต'}
+          </p>
+        </div>
+        <span className="shrink-0 rounded-full bg-fill/[0.08] px-2.5 py-1 text-xs font-bold tabular-nums">
+          v{APP_VERSION}
+        </span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" />
+      </button>
+
+      {/* 5. Account & Local Data Deletion */}
       <Card>
         <CardContent className="flex items-center justify-between gap-3 p-4">
           <div className="min-w-0">
@@ -391,6 +416,11 @@ export function SettingsScreen() {
           </Button>
         </CardContent>
       </Card>
+
+      <VersionHistoryDialog
+        open={versionDialogOpen}
+        onOpenChange={setVersionDialogOpen}
+      />
 
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent>

@@ -8,6 +8,7 @@ import { useSyncSessionStore } from '@/infrastructure/sync/sync-store';
 import { queryClient } from '@/lib/query-client';
 import { BottomTabNav } from './BottomTabNav';
 import { SyncStatusBadge } from './SyncStatusBadge';
+import { AutoVersionAnnouncement } from './VersionUpdateDialog';
 
 export function AppShell() {
   const isHydrated = useSyncSessionStore((s) => s.isHydrated);
@@ -50,6 +51,7 @@ export function AppShell() {
         )}
       </main>
 
+      <AutoVersionAnnouncement />
       <RestTimerBar />
       <BottomTabNav />
     </div>
