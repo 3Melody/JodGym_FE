@@ -1,11 +1,10 @@
 import { Link } from '@tanstack/react-router';
 import {
-  AlertTriangle,
-  Cloud,
+  ChevronRight,
   LogOut,
   RefreshCw,
-  Save,
   Trash2,
+  UserRound,
 } from 'lucide-react';
 import type React from 'react';
 import { useEffect, useState } from 'react';
@@ -26,8 +25,17 @@ import {
 import { authApi } from '@/infrastructure/api/auth.api';
 import { syncEngine } from '@/infrastructure/sync/sync-engine';
 import { useSyncSessionStore } from '@/infrastructure/sync/sync-store';
+import { type ThemeMode, useThemeStore } from '@/lib/theme';
+
+const THEME_OPTIONS: ReadonlyArray<{ id: ThemeMode; label: string }> = [
+  { id: 'light', label: 'สว่าง' },
+  { id: 'dark', label: 'มืด' },
+  { id: 'system', label: 'ตามเครื่อง' },
+];
 
 export function SettingsScreen() {
+  const themeMode = useThemeStore((s) => s.mode);
+  const setThemeMode = useThemeStore((s) => s.setMode);
   const { data: profile } = useActiveProfile();
   const updateProfile = useUpdateProfileGoals();
 
@@ -38,7 +46,6 @@ export function SettingsScreen() {
     pendingCount,
     failedCount,
     lastSyncedAt,
-    lastError,
   } = useSyncSessionStore();
 
   const [displayName, setDisplayName] = useState('');
@@ -59,7 +66,7 @@ export function SettingsScreen() {
 
   useEffect(() => {
     if (!profile) return;
-    setDisplayName(profile.displayName ?? '');
+    setDisplayName((profile.displayName ?? '').replace(/\s*\(.*\)\s*$/, ''));
     setGoalType(profile.goalType);
     setUnitSystem(profile.unitSystem);
     setTargetKcal(String(profile.targetKcal));
@@ -104,62 +111,59 @@ export function SettingsScreen() {
     }
   }
 
+  const syncSubtitle = !isOnline
+    ? 'ไม่มีสัญญาณ · บันทึกไว้ในเครื่องแล้ว'
+    : !user
+      ? 'แตะเพื่อเข้าสู่ระบบและสำรองข้อมูล'
+      : failedCount > 0
+        ? `มี ${failedCount} รายการรอลองใหม่`
+        : isSyncing
+          ? 'กำลังอัปเดตข้อมูล...'
+          : pendingCount > 0
+            ? `กำลังเตรียมอัปเดต ${pendingCount} รายการ`
+            : lastSyncedAt
+              ? `อัปเดตล่าสุด ${new Date(lastSyncedAt).toLocaleTimeString('th-TH', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}`
+              : 'ข้อมูลเป็นปัจจุบันแล้ว';
+
   return (
-    <div className="space-y-4">
-      {/* 1. Cloud Account & Sync Diagnostics */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm flex items-center gap-1.5">
-            <Cloud className="h-4 w-4 text-primary" />
-            บัญชีและระบบซิงก์ออฟไลน์ (Offline-First Sync)
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3 text-xs">
-          <div className="rounded-xl border border-border bg-background/60 p-3 space-y-1.5">
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">สถานะบัญชี:</span>
-              <span className="font-semibold">
-                {user ? user.email : 'โหมดออฟไลน์ในเครื่อง (Guest)'}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">เครือข่าย:</span>
-              <span className={isOnline ? 'text-emerald-400' : 'text-amber-400'}>
-                {isOnline ? 'เชื่อมต่อออนไลน์' : 'ออฟไลน์ (เก็บลง IndexedDB)'}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">คิวรอซิงก์ / คิวติดปัญหา:</span>
-              <span>
-                {pendingCount} รายการ / {failedCount} รายการ
-              </span>
-            </div>
-            {lastSyncedAt && (
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">ซิงก์ล่าสุด:</span>
-                <span>{new Date(lastSyncedAt).toLocaleTimeString('th-TH')}</span>
+    <div className="space-y-5">
+      <div>
+        <p className="text-sm text-muted-foreground">ปรับแต่งการใช้งาน</p>
+        <h2 className="text-2xl font-bold tracking-tight">ตั้งค่า</h2>
+      </div>
+
+      {/* 1. Account Card */}
+      {user ? (
+        <Card>
+          <CardContent className="space-y-3 p-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-fill/10">
+                <UserRound className="h-5 w-5 text-foreground" />
               </div>
-            )}
-          </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold">{user.email}</p>
+                <p className="text-xs text-muted-foreground">{syncSubtitle}</p>
+              </div>
+            </div>
 
-          {lastError && (
-            <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2 text-amber-200">
-              {lastError}
-            </p>
-          )}
-
-          {user ? (
-            <div className="flex gap-2">
+            <div className="flex gap-2 pt-1">
               <Button
                 type="button"
                 variant="secondary"
                 size="sm"
                 className="flex-1"
                 disabled={isSyncing || !isOnline}
-                onClick={() => void syncEngine.syncNow()}
+                onClick={() =>
+                  void (failedCount > 0
+                    ? syncEngine.retryFailedEntries()
+                    : syncEngine.syncNow())
+                }
               >
-                <RefreshCw className={`h-3.5 w-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-                ซิงก์ข้อมูลตอนนี้
+                <RefreshCw className={`h-4 w-4 ${isSyncing ? 'animate-spin' : ''}`} />
+                อัปเดตตอนนี้
               </Button>
               <Button
                 type="button"
@@ -167,36 +171,77 @@ export function SettingsScreen() {
                 size="sm"
                 onClick={() => void authApi.logout()}
               >
-                <LogOut className="h-3.5 w-3.5" />
+                <LogOut className="h-4 w-4" />
                 ออกจากระบบ
               </Button>
             </div>
-          ) : (
-            <Button asChild className="w-full" size="sm">
-              <Link to="/login">เข้าสู่ระบบ / สมัครสมาชิกเพื่อสำรองข้อมูลบน Cloud</Link>
-            </Button>
-          )}
+          </CardContent>
+        </Card>
+      ) : (
+        <Link
+          to="/login"
+          className="glass flex min-h-[72px] items-center gap-3.5 rounded-3xl p-4 transition-opacity active:opacity-75"
+        >
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-fill/10">
+            <UserRound className="h-5 w-5 text-foreground" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">สำรองข้อมูลไว้บนบัญชี</p>
+            <p className="text-xs text-muted-foreground">{syncSubtitle}</p>
+          </div>
+          <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground/60" />
+        </Link>
+      )}
+
+      {/* 2. Appearance */}
+      <Card>
+        <CardHeader className="pb-2.5">
+          <CardTitle className="text-base">ธีม</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div
+            role="radiogroup"
+            aria-label="เลือกธีม"
+            className="grid grid-cols-3 gap-1 rounded-2xl bg-fill/[0.07] p-1"
+          >
+            {THEME_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                role="radio"
+                aria-checked={themeMode === opt.id}
+                onClick={() => setThemeMode(opt.id)}
+                className={`min-h-[44px] rounded-xl text-sm font-semibold transition-colors ${
+                  themeMode === opt.id
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
         </CardContent>
       </Card>
 
-      {/* 2. Profile Goals, Units & Rest Timer */}
+      {/* 3. Goals, Units & Rest Timer */}
       <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm">เป้าหมายโภชนาการและหน่วยน้ำหนัก</CardTitle>
+        <CardHeader className="pb-2.5">
+          <CardTitle className="text-base">เป้าหมายและหน่วยวัด</CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleSaveGoals} className="space-y-3">
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
-                <Label htmlFor="setDisplayName">ชื่อเล่น / ชื่อที่ใช้แสดง</Label>
+          <form onSubmit={handleSaveGoals} className="space-y-4">
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="space-y-1.5">
+                <Label htmlFor="setDisplayName">ชื่อที่แสดง</Label>
                 <Input
                   id="setDisplayName"
                   value={displayName}
                   onChange={(e) => setDisplayName(e.target.value)}
                 />
               </div>
-              <div className="space-y-1">
-                <Label htmlFor="setBodyweight">น้ำหนักตัวปัจจุบัน (kg)</Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="setBodyweight">น้ำหนักตัว (kg)</Label>
                 <Input
                   id="setBodyweight"
                   type="number"
@@ -204,13 +249,14 @@ export function SettingsScreen() {
                   placeholder="เช่น 72.5"
                   value={bodyweightKg}
                   onChange={(e) => setBodyweightKg(e.target.value)}
+                  className="tabular-nums"
                 />
               </div>
             </div>
 
-            <div className="space-y-1">
-              <Label>หน่วยแสดงน้ำหนัก (ฐานข้อมูลเก็บค่ามาตรฐานเป็น kg เสมอ)</Label>
-              <div className="grid grid-cols-2 gap-1.5">
+            <div className="space-y-1.5">
+              <Label>หน่วยน้ำหนัก</Label>
+              <div className="grid grid-cols-2 gap-1 rounded-2xl bg-fill/[0.07] p-1">
                 {(
                   [
                     { id: 'metric', label: 'กิโลกรัม (kg)' },
@@ -221,10 +267,10 @@ export function SettingsScreen() {
                     key={u.id}
                     type="button"
                     onClick={() => setUnitSystem(u.id)}
-                    className={`rounded-lg border py-2 text-xs font-semibold ${
+                    className={`min-h-[40px] rounded-xl text-xs font-semibold transition-colors ${
                       unitSystem === u.id
-                        ? 'border-primary bg-primary/15 text-primary'
-                        : 'border-border bg-background text-muted-foreground'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'text-muted-foreground'
                     }`}
                   >
                     {u.label}
@@ -233,24 +279,24 @@ export function SettingsScreen() {
               </div>
             </div>
 
-            <div className="space-y-1">
-              <Label>โหมดเป้าหมาย (Goal Type)</Label>
-              <div className="grid grid-cols-3 gap-1.5">
+            <div className="space-y-1.5">
+              <Label>เป้าหมายหลัก</Label>
+              <div className="grid grid-cols-3 gap-1 rounded-2xl bg-fill/[0.07] p-1">
                 {(
                   [
-                    { id: 'cut', label: 'ลดไขมัน (Cut)' },
+                    { id: 'cut', label: 'ลดไขมัน' },
                     { id: 'maintain', label: 'คงน้ำหนัก' },
-                    { id: 'bulk', label: 'เพิ่มกล้าม (Bulk)' },
+                    { id: 'bulk', label: 'เพิ่มกล้าม' },
                   ] as const
                 ).map((g) => (
                   <button
                     key={g.id}
                     type="button"
                     onClick={() => setGoalType(g.id)}
-                    className={`rounded-lg border py-2 text-xs font-semibold ${
+                    className={`min-h-[40px] rounded-xl text-xs font-semibold transition-colors ${
                       goalType === g.id
-                        ? 'border-primary bg-primary/15 text-primary'
-                        : 'border-border bg-background text-muted-foreground'
+                        ? 'bg-primary text-primary-foreground'
+                        : 'text-muted-foreground'
                     }`}
                   >
                     {g.label}
@@ -259,86 +305,89 @@ export function SettingsScreen() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-2">
-              <div className="space-y-1">
+            <div className="grid grid-cols-2 gap-2.5">
+              <div className="space-y-1.5">
                 <Label htmlFor="setKcal">แคลอรี่ต่อวัน (kcal)</Label>
                 <Input
                   id="setKcal"
                   type="number"
                   value={targetKcal}
                   onChange={(e) => setTargetKcal(e.target.value)}
+                  className="tabular-nums"
                 />
               </div>
-              <div className="space-y-1">
-                <Label htmlFor="setRest">เวลาพักเซตเริ่มต้น (วินาที)</Label>
+              <div className="space-y-1.5">
+                <Label htmlFor="setRest">พักระหว่างเซต (วินาที)</Label>
                 <Input
                   id="setRest"
                   type="number"
                   value={defaultRestSeconds}
                   onChange={(e) => setDefaultRestSeconds(e.target.value)}
+                  className="tabular-nums"
                 />
               </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
-              <div className="space-y-1">
+            <div className="grid grid-cols-3 gap-2.5">
+              <div className="space-y-1.5">
                 <Label htmlFor="setPro">โปรตีน (g)</Label>
                 <Input
                   id="setPro"
                   type="number"
                   value={targetProteinG}
                   onChange={(e) => setTargetProteinG(e.target.value)}
+                  className="tabular-nums"
                 />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <Label htmlFor="setCarb">คาร์บ (g)</Label>
                 <Input
                   id="setCarb"
                   type="number"
                   value={targetCarbsG}
                   onChange={(e) => setTargetCarbsG(e.target.value)}
+                  className="tabular-nums"
                 />
               </div>
-              <div className="space-y-1">
+              <div className="space-y-1.5">
                 <Label htmlFor="setFat">ไขมัน (g)</Label>
                 <Input
                   id="setFat"
                   type="number"
                   value={targetFatG}
                   onChange={(e) => setTargetFatG(e.target.value)}
+                  className="tabular-nums"
                 />
               </div>
             </div>
 
             <Button type="submit" className="w-full" disabled={updateProfile.isPending}>
-              <Save className="h-4 w-4" />
-              {savedNotice ? 'บันทึกเรียบร้อยแล้ว ✓' : 'บันทึกการตั้งค่า'}
+              {savedNotice ? 'บันทึกแล้ว ✓' : 'บันทึกการเปลี่ยนแปลง'}
             </Button>
           </form>
         </CardContent>
       </Card>
 
-      {/* 3. App Store Guideline 5.1.1(v) Account & Local Data Deletion */}
-      <Card className="border-destructive/40">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm text-red-300 flex items-center gap-1.5">
-            <AlertTriangle className="h-4 w-4" />
-            การลบบัญชีและล้างข้อมูลถาวร
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-2.5 text-xs text-muted-foreground">
-          <p>
-            ลบข้อมูลการซ้อม ท่าออกกำลังกายส่วนตัว ประวัติอาหารในเครื่อง และบัญชี Cloud
-            ของคุณอย่างถาวร (ไม่สามารถกู้คืนได้)
-          </p>
+      {/* 4. Account & Local Data Deletion */}
+      <Card>
+        <CardContent className="flex items-center justify-between gap-3 p-4">
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-rose-600 dark:text-rose-400">
+              {user ? 'ลบบัญชีผู้ใช้' : 'ล้างข้อมูลทั้งหมด'}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              ลบประวัติการซ้อมและมื้ออาหารทั้งหมดอย่างถาวร
+            </p>
+          </div>
           <Button
             type="button"
-            variant="destructive"
+            variant="ghost"
             size="sm"
+            className="shrink-0 text-rose-600 hover:bg-rose-500/10 hover:text-rose-600 dark:text-rose-400"
             onClick={() => setDeleteDialogOpen(true)}
           >
-            <Trash2 className="h-3.5 w-3.5" />
-            {user ? 'ลบบัญชีผู้ใช้และข้อมูลทั้งหมด' : 'ล้างข้อมูลในเครื่องทั้งหมด'}
+            <Trash2 className="h-4 w-4" />
+            ลบข้อมูล
           </Button>
         </CardContent>
       </Card>
@@ -346,25 +395,27 @@ export function SettingsScreen() {
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle className="text-red-300">
-              ยืนยันการลบข้อมูลอย่างถาวร
+            <DialogTitle className="text-rose-600 dark:text-rose-400">
+              ยืนยันการลบข้อมูลถาวร
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-3 text-xs">
+          <div className="space-y-3.5 text-sm">
             <p className="text-muted-foreground">
-              การดำเนินการนี้จะลบบัญชีผู้ใช้และประวัติการซ้อม/โภชนาการทั้งหมดทั้งในเครื่องและบนเซิร์ฟเวอร์ทันที
-              พิมพ์คำว่า <strong className="text-foreground">DELETE</strong> เพื่อยืนยัน:
+              ข้อมูลทั้งหมดจะถูกลบและไม่สามารถกู้คืนได้ พิมพ์{' '}
+              <strong className="text-foreground">DELETE</strong> เพื่อยืนยัน
             </p>
             <Input
               placeholder="พิมพ์ DELETE"
               value={deleteConfirmText}
               onChange={(e) => setDeleteConfirmText(e.target.value)}
             />
-            {deleteError && <p className="text-red-300">{deleteError}</p>}
+            {deleteError && (
+              <p className="text-xs text-rose-600 dark:text-rose-400">{deleteError}</p>
+            )}
             <div className="flex gap-2">
               <Button
                 type="button"
-                variant="outline"
+                variant="secondary"
                 className="flex-1"
                 onClick={() => setDeleteDialogOpen(false)}
               >
@@ -377,7 +428,7 @@ export function SettingsScreen() {
                 disabled={deleteConfirmText !== 'DELETE' || deleteBusy}
                 onClick={() => void handlePermanentDelete()}
               >
-                {deleteBusy ? 'กำลังลบ...' : 'ยืนยันลบถาวร'}
+                {deleteBusy ? 'กำลังลบ...' : 'ลบถาวร'}
               </Button>
             </div>
           </div>

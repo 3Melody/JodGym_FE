@@ -1,4 +1,4 @@
-import { Award, TrendingUp } from 'lucide-react';
+import { Award } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
   Bar,
@@ -12,7 +12,6 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   aggregateDailyNutrition,
@@ -58,7 +57,6 @@ export function AnalyticsScreen() {
   const start7DaysIso = shiftLocalIsoDate(todayIso, -6);
   const { data: rangeFoodLogs = [] } = useNutritionRangeLogs(start7DaysIso, todayIso);
 
-  // Exercises that have at least 1 completed working set in history
   const trainedExercises = useMemo(() => {
     const counts = new Map<string, number>();
     for (const sess of overloadHistory) {
@@ -81,7 +79,6 @@ export function AnalyticsScreen() {
     '00000000-0000-4000-8000-000000000001';
   const activeExercise = exerciseMap.get(activeExerciseId);
 
-  // Chronological e1RM & Working Volume series for the selected exercise
   const exerciseSeries = useMemo(() => {
     const sortedSessions = [...overloadHistory].sort(
       (a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt),
@@ -123,7 +120,6 @@ export function AnalyticsScreen() {
     [exerciseSeries],
   );
 
-  // 7-day working sets per muscle group
   const weeklyMuscleSetsData = useMemo(() => {
     const cutoffMs = Date.now() - 7 * 24 * 60 * 60 * 1000;
     const tally = new Map<MuscleGroup, number>();
@@ -148,7 +144,11 @@ export function AnalyticsScreen() {
       .sort((a, b) => b.sets - a.sets);
   }, [overloadHistory, exerciseMap]);
 
-  // 7-day Calorie & Protein series
+  const totalWeeklySets = useMemo(
+    () => weeklyMuscleSetsData.reduce((sum, m) => sum + m.sets, 0),
+    [weeklyMuscleSetsData],
+  );
+
   const nutrition7DaySeries = useMemo(() => {
     const days: Array<{ dateLabel: string; kcal: number; proteinG: number }> = [];
     for (let i = -6; i <= 0; i += 1) {
@@ -163,8 +163,9 @@ export function AnalyticsScreen() {
           targetFatG: profile?.targetFatG ?? 70,
         },
       });
+      const [, m, d] = iso.split('-').map(Number);
       days.push({
-        dateLabel: iso.slice(5), // MM-DD
+        dateLabel: `${d}/${m}`,
         kcal: Math.round(agg.consumed.kcal),
         proteinG: Math.round(agg.consumed.proteinG),
       });
@@ -172,21 +173,73 @@ export function AnalyticsScreen() {
     return days;
   }, [todayIso, rangeFoodLogs, profile]);
 
+  const avgLoggedKcal = useMemo(() => {
+    const activeDays = nutrition7DaySeries.filter((d) => d.kcal > 0);
+    if (activeDays.length === 0) return 0;
+    return Math.round(
+      activeDays.reduce((s, d) => s + d.kcal, 0) / activeDays.length,
+    );
+  }, [nutrition7DaySeries]);
+
   return (
-    <div className="space-y-4">
-      {/* 1. Progressive Overload e1RM Chart */}
+    <div className="space-y-5">
+      <div>
+        <p className="text-sm text-muted-foreground">ภาพรวมความก้าวหน้า</p>
+        <h2 className="text-2xl font-bold tracking-tight">สถิติของคุณ</h2>
+      </div>
+
+      {/* Hero Highlights Card */}
+      <div
+        className="relative overflow-hidden rounded-3xl p-5 text-white shadow-lg"
+        style={{
+          backgroundImage:
+            'radial-gradient(70% 60% at 100% 0%, rgba(255,92,0,0.22), transparent 70%), repeating-linear-gradient(135deg, rgba(255,255,255,0.045) 0 1px, transparent 1px 7px), linear-gradient(150deg, #2A2A30, #0B0B0D)',
+        }}
+      >
+        <div className="flex items-center justify-between text-sm">
+          <span className="truncate text-white/70">
+            {activeExercise?.name ?? 'ความแข็งแรงสูงสุด'}
+          </span>
+          <span className="flex shrink-0 items-center gap-1.5 text-white/90">
+            <Award className="h-4 w-4 text-brand" />
+            สถิติสูงสุด
+          </span>
+        </div>
+
+        <div className="mt-4 flex items-baseline gap-1.5 tabular-nums">
+          <span className="text-4xl font-bold tracking-tight">
+            {allTimePeakE1rm > 0 ? allTimePeakE1rm : '—'}
+          </span>
+          {allTimePeakE1rm > 0 && (
+            <span className="text-sm text-white/60">{unitLabel} (e1RM)</span>
+          )}
+        </div>
+
+        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-white/10 pt-3.5 tabular-nums">
+          <div>
+            <p className="text-xs text-white/60">เซตสัปดาห์นี้</p>
+            <p className="mt-0.5 text-base font-semibold">{totalWeeklySets} เซต</p>
+          </div>
+          <div>
+            <p className="text-xs text-white/60">แคลอรี่เฉลี่ย 7 วัน</p>
+            <p className="mt-0.5 text-base font-semibold">
+              {avgLoggedKcal > 0
+                ? `${avgLoggedKcal.toLocaleString('en-US')} kcal`
+                : '—'}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* 1. Strength e1RM Trend */}
       <Card>
-        <CardHeader className="pb-2 space-y-2">
+        <CardHeader className="space-y-3 pb-2">
           <div className="flex items-center justify-between">
-            <CardTitle className="text-sm flex items-center gap-1.5">
-              <TrendingUp className="h-4 w-4 text-primary" />
-              กราฟพัฒนาการ e1RM รายท่า
-            </CardTitle>
+            <CardTitle className="text-base">ความแข็งแรงรายท่า (e1RM)</CardTitle>
             {allTimePeakE1rm > 0 && (
-              <Badge variant="default" className="text-[11px] gap-1">
-                <Award className="h-3 w-3" />
+              <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
                 PR {allTimePeakE1rm} {unitLabel}
-              </Badge>
+              </span>
             )}
           </div>
 
@@ -194,14 +247,14 @@ export function AnalyticsScreen() {
             aria-label="เลือกท่าดูสถิติ"
             value={activeExerciseId}
             onChange={(e) => setSelectedExerciseId(e.target.value)}
-            className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-xs font-semibold"
+            className="flex h-11 w-full rounded-2xl bg-fill/[0.07] px-3.5 text-sm font-semibold focus:outline-none"
           >
             {(trainedExercises.length > 0
               ? trainedExercises
               : Array.from(exerciseMap.values()).slice(0, 15)
             ).map((ex) => (
               <option key={ex.id} value={ex.id}>
-                {ex.name} {ex.nameTh ? `(${ex.nameTh})` : ''}
+                {ex.name} {ex.nameTh ? `· ${ex.nameTh}` : ''}
               </option>
             ))}
           </select>
@@ -209,31 +262,32 @@ export function AnalyticsScreen() {
 
         <CardContent className="pt-2">
           {exerciseSeries.length === 0 ? (
-            <p className="py-10 text-center text-xs text-muted-foreground">
-              ยังไม่มีเซสชันที่จบแล้วสำหรับท่านี้ บันทึกและกดจบการซ้อมเพื่อดูกราฟพัฒนาการ
+            <p className="py-10 text-center text-sm text-muted-foreground">
+              จบการซ้อมอย่างน้อย 1 ครั้งเพื่อดูกราฟพัฒนาการของท่านี้
             </p>
           ) : (
             <div className="h-52 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={exerciseSeries}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis dataKey="dateLabel" stroke="#a1a1aa" fontSize={11} />
                   <YAxis stroke="#a1a1aa" fontSize={11} width={42} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#18181b',
-                      borderColor: '#27272a',
-                      borderRadius: '0.75rem',
+                      backgroundColor: 'hsl(var(--popover))',
+                      borderColor: 'hsl(var(--border))',
+                      color: 'hsl(var(--popover-foreground))',
+                      borderRadius: '1rem',
                       fontSize: '12px',
                     }}
                   />
                   <Line
                     type="monotone"
                     dataKey="e1rm"
-                    name={`Top e1RM (${unitLabel})`}
-                    stroke="#22c55e"
+                    name={`e1RM (${unitLabel})`}
+                    stroke="#FF5C00"
                     strokeWidth={2.5}
-                    dot={{ r: 4, fill: '#22c55e' }}
+                    dot={{ r: 4, fill: '#FF5C00' }}
                   />
                 </LineChart>
               </ResponsiveContainer>
@@ -242,38 +296,37 @@ export function AnalyticsScreen() {
         </CardContent>
       </Card>
 
-      {/* 2. Weekly Working Sets per Muscle Group */}
+      {/* 2. Weekly Sets per Muscle Group */}
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm">
-            จำนวนเซตทำงาน 7 วันล่าสุด (แยกกลุ่มกล้ามเนื้อ)
-          </CardTitle>
+          <CardTitle className="text-base">เซตแยกตามกล้ามเนื้อ · 7 วันล่าสุด</CardTitle>
         </CardHeader>
         <CardContent>
           {weeklyMuscleSetsData.length === 0 ? (
-            <p className="py-8 text-center text-xs text-muted-foreground">
-              ยังไม่มีเซตทำงานในรอบ 7 วันที่ผ่านมา
+            <p className="py-8 text-center text-sm text-muted-foreground">
+              ยังไม่มีบันทึกการซ้อมในรอบ 7 วันที่ผ่านมา
             </p>
           ) : (
             <div className="h-48 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={weeklyMuscleSetsData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                   <XAxis dataKey="muscle" stroke="#a1a1aa" fontSize={11} />
                   <YAxis stroke="#a1a1aa" fontSize={11} allowDecimals={false} width={32} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#18181b',
-                      borderColor: '#27272a',
-                      borderRadius: '0.75rem',
+                      backgroundColor: 'hsl(var(--popover))',
+                      borderColor: 'hsl(var(--border))',
+                      color: 'hsl(var(--popover-foreground))',
+                      borderRadius: '1rem',
                       fontSize: '12px',
                     }}
                   />
                   <Bar
                     dataKey="sets"
-                    name="Working Sets"
-                    fill="#38bdf8"
-                    radius={[6, 6, 0, 0]}
+                    name="จำนวนเซต"
+                    fill="hsl(var(--foreground))"
+                    radius={[8, 8, 0, 0]}
                   />
                 </BarChart>
               </ResponsiveContainer>
@@ -284,37 +337,38 @@ export function AnalyticsScreen() {
 
       {/* 3. 7-Day Calorie Adherence */}
       <Card>
-        <CardHeader className="pb-2 flex-row items-center justify-between space-y-0">
-          <CardTitle className="text-sm">แคลอรี่ 7 วันย้อนหลัง</CardTitle>
-          <span className="text-xs text-muted-foreground">
-            เป้า {profile?.targetKcal ?? 2200} kcal
+        <CardHeader className="flex-row items-center justify-between space-y-0 pb-2">
+          <CardTitle className="text-base">พลังงานรายวัน · 7 วัน</CardTitle>
+          <span className="text-xs tabular-nums text-muted-foreground">
+            เป้า {(profile?.targetKcal ?? 2200).toLocaleString('en-US')} kcal
           </span>
         </CardHeader>
         <CardContent>
           <div className="h-48 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={nutrition7DaySeries}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
                 <XAxis dataKey="dateLabel" stroke="#a1a1aa" fontSize={11} />
                 <YAxis stroke="#a1a1aa" fontSize={11} width={44} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#18181b',
-                    borderColor: '#27272a',
-                    borderRadius: '0.75rem',
+                    backgroundColor: 'hsl(var(--popover))',
+                    borderColor: 'hsl(var(--border))',
+                    color: 'hsl(var(--popover-foreground))',
+                    borderRadius: '1rem',
                     fontSize: '12px',
                   }}
                 />
                 <ReferenceLine
                   y={profile?.targetKcal ?? 2200}
-                  stroke="#f59e0b"
+                  stroke="hsl(var(--muted-foreground))"
                   strokeDasharray="4 4"
                 />
                 <Bar
                   dataKey="kcal"
                   name="แคลอรี่ (kcal)"
-                  fill="#22c55e"
-                  radius={[6, 6, 0, 0]}
+                  fill="#FF5C00"
+                  radius={[8, 8, 0, 0]}
                 />
               </BarChart>
             </ResponsiveContainer>

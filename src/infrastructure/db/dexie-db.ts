@@ -140,7 +140,7 @@ export async function ensureLocalBootstrap(
   const defaultProfile: SyncedRecord<Profile> = {
     id: crypto.randomUUID(),
     userId: activeUserId,
-    displayName: activeUserId === GUEST_USER_ID ? 'นักเพาะกาย (โหมดออฟไลน์)' : 'นักเพาะกาย',
+    displayName: 'นักเพาะกาย',
     goalType: 'maintain',
     targetKcal: 2200,
     targetProteinG: 160,

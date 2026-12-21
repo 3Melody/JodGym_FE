@@ -1,4 +1,3 @@
-import { Timer, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { getRestTimerSnapshot } from '@/domain';
 import { useActiveWorkoutStore } from '@/features/workout/store/active-workout.store';
@@ -6,7 +5,7 @@ import { useActiveWorkoutStore } from '@/features/workout/store/active-workout.s
 function formatClock(totalSeconds: number): string {
   const mins = Math.floor(totalSeconds / 60);
   const secs = totalSeconds % 60;
-  return `${mins}:${secs.toString().padStart(2, '0')}`;
+  return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 }
 
 export function RestTimerBar() {
@@ -54,48 +53,39 @@ export function RestTimerBar() {
   }
 
   return (
-    <div className="fixed bottom-[4.5rem] left-0 right-0 z-40 px-3 pointer-events-none">
-      <div className="mx-auto max-w-lg pointer-events-auto rounded-2xl border border-primary/40 bg-zinc-900/95 backdrop-blur-md shadow-2xl overflow-hidden">
-        <div
-          className="h-1 bg-primary transition-all duration-200"
-          style={{ width: `${Math.round((1 - snap.progressRatio) * 100)}%` }}
-        />
-        <div className="flex items-center justify-between px-3.5 py-2.5 gap-2">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/15 text-primary">
-              <Timer className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-[11px] text-muted-foreground leading-none">
-                พักเซต (Rest Timer)
-              </p>
-              <p className="font-mono text-xl font-bold tracking-tight text-foreground">
-                {formatClock(snap.remainingSeconds)}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-1.5">
+    <div className="pointer-events-none fixed bottom-[calc(4.25rem+env(safe-area-inset-bottom))] left-1/2 z-40 w-full max-w-[430px] -translate-x-1/2 px-4">
+      <div className="glass pointer-events-auto overflow-hidden rounded-3xl bg-card/70">
+        <div className="h-1 w-full bg-fill/10">
+          <div
+            className="h-full bg-brand transition-all duration-200"
+            style={{ width: `${Math.round((1 - snap.progressRatio) * 100)}%` }}
+          />
+        </div>
+        <div className="flex flex-col items-center gap-2 px-4 pb-4 pt-3">
+          <p className="text-xs text-muted-foreground">พักระหว่างเซต</p>
+          <p className="text-5xl font-bold tabular-nums tracking-tight">
+            {formatClock(snap.remainingSeconds)}
+          </p>
+          <div className="flex w-full items-center gap-2 pt-1">
             <button
               type="button"
               onClick={() => adjustActiveRestTimer(-15)}
-              className="h-9 rounded-lg border border-border bg-secondary px-2.5 text-xs font-semibold hover:bg-secondary/80"
+              className="min-h-[44px] flex-1 rounded-2xl bg-fill/10 text-sm font-semibold tabular-nums"
             >
-              -15วิ
+              -15s
             </button>
             <button
               type="button"
               onClick={() => adjustActiveRestTimer(15)}
-              className="h-9 rounded-lg border border-border bg-secondary px-2.5 text-xs font-semibold hover:bg-secondary/80"
+              className="min-h-[44px] flex-1 rounded-2xl bg-fill/10 text-sm font-semibold tabular-nums"
             >
-              +15วิ
+              +15s
             </button>
             <button
               type="button"
               onClick={() => skipActiveRestTimer()}
-              className="flex h-9 items-center gap-1 rounded-lg bg-primary px-3 text-xs font-semibold text-primary-foreground"
+              className="min-h-[44px] flex-1 rounded-2xl bg-primary text-sm font-semibold text-primary-foreground shadow-sm"
             >
-              <X className="h-3.5 w-3.5" />
               ข้าม
             </button>
           </div>

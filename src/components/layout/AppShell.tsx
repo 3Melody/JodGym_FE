@@ -1,5 +1,4 @@
 import { Outlet } from '@tanstack/react-router';
-import { Dumbbell } from 'lucide-react';
 import { useEffect } from 'react';
 import { RestTimerBar } from '@/features/workout/components/RestTimerBar';
 import { hydratePersistedAuthSession } from '@/infrastructure/api/http-client';
@@ -33,33 +32,20 @@ export function AppShell() {
   }, []);
 
   return (
-    <div className="min-h-dvh bg-background text-foreground flex flex-col">
-      <header className="sticky top-0 z-30 border-b border-border bg-zinc-950/90 backdrop-blur-md px-4 py-3">
-        <div className="mx-auto flex max-w-lg items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary/15 text-primary">
-              <Dumbbell className="h-4 w-4" />
-            </div>
-            <div>
-              <h1 className="text-base font-bold leading-none tracking-tight">
-                JodGym <span className="text-primary">จดยิม</span>
-              </h1>
-              <p className="text-[10px] text-muted-foreground mt-0.5">
-                Progressive Overload &amp; Macro
-              </p>
-            </div>
-          </div>
-
+    <div className="mx-auto flex min-h-dvh w-full max-w-[430px] flex-col border-x border-fill/5 bg-background text-foreground shell-backdrop">
+      <header className="sticky top-0 z-30 bg-background/85 px-5 pb-2 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-md">
+        <div className="flex min-h-[44px] items-center justify-between">
+          <h1 className="text-xl font-bold tracking-tight">JodGym</h1>
           <SyncStatusBadge />
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-lg flex-1 px-3.5 pt-4 pb-28">
+      <main className="flex-1 px-5 pb-32 pt-2">
         {isHydrated ? (
           <Outlet />
         ) : (
           <div className="py-16 text-center text-sm text-muted-foreground">
-            กำลังเตรียมฐานข้อมูลในเครื่อง...
+            กำลังโหลด...
           </div>
         )}
       </main>

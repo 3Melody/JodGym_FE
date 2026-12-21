@@ -4,25 +4,22 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 min-h-[44px] px-4 py-2',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-2xl text-sm font-semibold transition-all active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fill/40 disabled:pointer-events-none disabled:opacity-50 min-h-[44px] px-4',
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground shadow hover:bg-primary/90',
-        destructive:
-          'bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90',
-        outline:
-          'border border-input bg-background shadow-sm hover:bg-accent hover:text-accent-foreground',
-        secondary:
-          'bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80',
-        ghost: 'hover:bg-accent hover:text-accent-foreground',
-        link: 'text-primary underline-offset-4 hover:underline',
+        default: 'bg-primary text-primary-foreground hover:bg-primary/90',
+        destructive: 'bg-rose-500/90 text-white hover:bg-rose-500',
+        outline: 'border border-fill/15 bg-fill/5 text-foreground hover:bg-fill/10',
+        secondary: 'bg-fill/10 text-foreground hover:bg-fill/15',
+        ghost: 'text-muted-foreground hover:bg-fill/10 hover:text-foreground',
+        link: 'text-foreground underline-offset-4 hover:underline',
       },
       size: {
-        default: 'h-11 px-4 py-2',
-        sm: 'h-10 rounded-md px-3 text-xs',
-        lg: 'h-12 rounded-md px-8 text-base',
-        icon: 'h-11 w-11',
+        default: 'h-11',
+        sm: 'h-11 text-xs',
+        lg: 'h-12 text-base',
+        icon: 'h-11 w-11 px-0',
       },
     },
     defaultVariants: {

@@ -1,4 +1,4 @@
-import { Plus, Search, Star, Trash2 } from 'lucide-react';
+import { Plus, Search, Star, Trash2, Utensils } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,7 @@ import { useFoodLibrary, useNutritionMutations } from '../hooks/useNutritionQuer
 
 const THAI_GYM_PRESETS = [
   {
-    name: 'อกไก่นุ่ม 1 ซอง (7-Eleven)',
+    name: 'อกไก่นุ่ม 1 ซอง',
     servingLabel: '1 ซอง (80g)',
     kcal: 90,
     proteinG: 20,
@@ -22,7 +22,7 @@ const THAI_GYM_PRESETS = [
     fatG: 1,
   },
   {
-    name: 'เวย์โปรตีนไอโซเลท (Whey Protein)',
+    name: 'เวย์โปรตีน 1 สกู๊ป',
     servingLabel: '1 สกู๊ป (30g)',
     kcal: 120,
     proteinG: 25,
@@ -30,7 +30,7 @@ const THAI_GYM_PRESETS = [
     fatG: 1,
   },
   {
-    name: 'ไข่ไก่ต้ม (ทั้งฟอง)',
+    name: 'ไข่ต้ม 2 ฟอง',
     servingLabel: '2 ฟอง',
     kcal: 155,
     proteinG: 13,
@@ -38,7 +38,7 @@ const THAI_GYM_PRESETS = [
     fatG: 10.6,
   },
   {
-    name: 'ข้าวสวยหอมมะลิหุงสุก',
+    name: 'ข้าวสวยหอมมะลิ',
     servingLabel: '1 ทัพพี (100g)',
     kcal: 130,
     proteinG: 2.7,
@@ -46,7 +46,7 @@ const THAI_GYM_PRESETS = [
     fatG: 0.3,
   },
   {
-    name: 'ข้าวกะเพราอกไก่คลีน (ไม่ใช้น้ำมัน)',
+    name: 'ข้าวกะเพราอกไก่ไม่ใส่น้ำมัน',
     servingLabel: '1 จาน',
     kcal: 410,
     proteinG: 36,
@@ -115,58 +115,61 @@ export function QuickAddFoodDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>เพิ่มอาหาร • {mealLabel}</DialogTitle>
+          <DialogTitle>เพิ่มอาหาร · {mealLabel}</DialogTitle>
         </DialogHeader>
 
-        <div className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
+        {/* Segmented Control */}
+        <div className="grid grid-cols-2 gap-1 rounded-2xl bg-fill/[0.07] p-1">
           <button
             type="button"
             onClick={() => setTab('library')}
-            className={`rounded-lg py-2 text-xs font-semibold ${
+            className={`min-h-[40px] rounded-xl text-xs font-semibold transition-colors ${
               tab === 'library'
-                ? 'bg-background text-foreground'
+                ? 'bg-primary text-primary-foreground'
                 : 'text-muted-foreground'
             }`}
           >
-            คลังอาหารโปรด
+            รายการโปรด
           </button>
           <button
             type="button"
             onClick={() => setTab('quick')}
-            className={`rounded-lg py-2 text-xs font-semibold ${
+            className={`min-h-[40px] rounded-xl text-xs font-semibold transition-colors ${
               tab === 'quick'
-                ? 'bg-background text-foreground'
+                ? 'bg-primary text-primary-foreground'
                 : 'text-muted-foreground'
             }`}
           >
-            จดด่วน (Quick-Add)
+            กรอกเอง
           </button>
         </div>
 
-        <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-background/60 px-3 py-2">
-          <span className="text-xs text-muted-foreground">จำนวนหน่วยบริโภค (Servings)</span>
-          <div className="flex items-center gap-1">
+        {/* Portion Selector */}
+        <div className="flex items-center justify-between gap-2 rounded-2xl bg-fill/[0.05] px-3.5 py-2">
+          <span className="text-xs font-medium text-muted-foreground">สัดส่วน</span>
+          <div className="flex items-center gap-1 tabular-nums">
             {[0.5, 1, 1.5, 2].map((preset) => (
               <button
                 key={preset}
                 type="button"
                 onClick={() => setServings(String(preset))}
-                className={`rounded-md px-2 py-1 text-xs font-semibold ${
+                className={`min-h-[34px] rounded-xl px-2.5 text-xs font-semibold ${
                   Number(servings) === preset
                     ? 'bg-primary text-primary-foreground'
-                    : 'bg-secondary text-muted-foreground'
+                    : 'bg-fill/[0.07] text-muted-foreground'
                 }`}
               >
-                {preset}x
+                {preset}×
               </button>
             ))}
             <input
               type="number"
               step="0.25"
               min="0.25"
+              aria-label="จำนวนหน่วยบริโภค"
               value={servings}
               onChange={(e) => setServings(e.target.value)}
-              className="h-8 w-14 rounded-md border border-input bg-background px-1.5 text-center text-xs font-bold"
+              className="h-[34px] w-14 rounded-xl bg-fill/[0.09] px-1.5 text-center text-xs font-bold tabular-nums focus:outline-none"
             />
           </div>
         </div>
@@ -174,76 +177,78 @@ export function QuickAddFoodDialog({
         {tab === 'library' ? (
           <div className="space-y-3">
             <div className="relative">
-              <Search className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
+              <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="ค้นหาอาหารในคลัง..."
+                placeholder="ค้นหาเมนูที่บันทึกไว้..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pl-9"
+                className="pl-10"
               />
             </div>
 
-            <div className="max-h-[38dvh] space-y-1.5 overflow-y-auto pr-1">
-              {libraryItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-border bg-background/60 p-2.5"
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      logFromItem.mutate({
-                        item,
-                        loggedDate,
-                        mealType,
-                        servings: parsedServings,
-                      });
-                      onOpenChange(false);
-                    }}
-                    className="flex-1 text-left min-w-0"
+            {libraryItems.length > 0 ? (
+              <div className="max-h-[38dvh] divide-y divide-fill/5 overflow-y-auto rounded-2xl bg-fill/[0.04] px-3">
+                {libraryItems.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex min-h-[60px] items-center gap-2.5 py-2"
                   >
-                    <p className="font-semibold text-sm truncate">{item.name}</p>
-                    <p className="text-[11px] text-muted-foreground">
-                      {item.servingLabel} •{' '}
-                      <strong className="text-foreground">
-                        {Math.round(item.kcal * parsedServings)} kcal
-                      </strong>{' '}
-                      (P {Math.round(item.proteinG * parsedServings)}g • C{' '}
-                      {Math.round(item.carbsG * parsedServings)}g • F{' '}
-                      {Math.round(item.fatG * parsedServings)}g)
-                    </p>
-                  </button>
-
-                  <div className="flex items-center gap-1">
                     <button
                       type="button"
-                      aria-label="ปักหมุดอาหารโปรด"
+                      onClick={() => {
+                        logFromItem.mutate({
+                          item,
+                          loggedDate,
+                          mealType,
+                          servings: parsedServings,
+                        });
+                        onOpenChange(false);
+                      }}
+                      className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                    >
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-fill/10">
+                        <Utensils className="h-4 w-4 text-muted-foreground" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold">{item.name}</p>
+                        <p className="truncate text-xs tabular-nums text-muted-foreground">
+                          {Math.round(item.kcal * parsedServings)} kcal · โปรตีน{' '}
+                          {Math.round(item.proteinG * parsedServings)}g
+                        </p>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      aria-label="ปักหมุดรายการโปรด"
                       onClick={() => toggleFavorite.mutate(item.id)}
-                      className="p-1.5 text-muted-foreground hover:text-amber-400"
+                      className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground"
                     >
                       <Star
                         className={`h-4 w-4 ${
-                          item.isFavorite ? 'fill-amber-400 text-amber-400' : ''
+                          item.isFavorite
+                            ? 'fill-amber-400 text-amber-500'
+                            : ''
                         }`}
                       />
                     </button>
                     <button
                       type="button"
-                      aria-label="ลบออกจากคลัง"
+                      aria-label="ลบออกจากรายการโปรด"
                       onClick={() => deleteFoodItem.mutate(item.id)}
-                      className="p-1.5 text-muted-foreground hover:text-destructive"
+                      className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground hover:text-destructive"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </div>
-                </div>
-              ))}
-
-              {libraryItems.length === 0 && (
-                <div className="space-y-2 pt-1">
-                  <p className="text-xs text-muted-foreground">
-                    เมนูยอดฮิตสายยิม (แตะเพื่อบันทึกและเก็บเข้าคลังทันที):
-                  </p>
+                ))}
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <p className="px-1 text-xs font-medium text-muted-foreground">
+                  เมนูแนะนำ (แตะเพื่อบันทึกทันที)
+                </p>
+                <div className="max-h-[34dvh] divide-y divide-fill/5 overflow-y-auto rounded-2xl bg-fill/[0.04] px-3">
                   {THAI_GYM_PRESETS.map((preset) => (
                     <button
                       key={preset.name}
@@ -263,33 +268,32 @@ export function QuickAddFoodDialog({
                         });
                         onOpenChange(false);
                       }}
-                      className="w-full rounded-xl border border-dashed border-border bg-background/40 p-2.5 text-left hover:border-primary/50"
+                      className="flex min-h-[60px] w-full items-center justify-between gap-3 py-2.5 text-left active:opacity-70"
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-xs">{preset.name}</span>
-                        <span className="text-xs font-bold text-primary">
-                          +{Math.round(preset.kcal * parsedServings)} kcal
-                        </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold">{preset.name}</p>
+                        <p className="text-xs tabular-nums text-muted-foreground">
+                          {preset.servingLabel} · โปรตีน {preset.proteinG}g
+                        </p>
                       </div>
-                      <p className="text-[11px] text-muted-foreground mt-0.5">
-                        {preset.servingLabel} • P {preset.proteinG}g / C {preset.carbsG}g / F{' '}
-                        {preset.fatG}g
-                      </p>
+                      <span className="shrink-0 text-sm font-semibold tabular-nums">
+                        +{Math.round(preset.kcal * parsedServings)} kcal
+                      </span>
                     </button>
                   ))}
                 </div>
-              )}
-            </div>
+              </div>
+            )}
           </div>
         ) : (
           <form onSubmit={handleQuickSubmit} className="space-y-3">
-            <div className="grid grid-cols-[1fr_110px] gap-2">
+            <div className="grid grid-cols-[1fr_104px] gap-2">
               <div className="space-y-1">
-                <Label htmlFor="qFoodName">ชื่อเมนูอาหาร *</Label>
+                <Label htmlFor="qFoodName">ชื่อเมนู</Label>
                 <Input
                   id="qFoodName"
                   required
-                  placeholder="เช่น ข้าวหมูแดงไม่ราดน้ำ"
+                  placeholder="เช่น ข้าวหมูแดง"
                   value={foodName}
                   onChange={(e) => setFoodName(e.target.value)}
                 />
@@ -306,7 +310,7 @@ export function QuickAddFoodDialog({
 
             <div className="grid grid-cols-4 gap-2">
               <div className="space-y-1">
-                <Label htmlFor="qKcal">Cal (kcal)*</Label>
+                <Label htmlFor="qKcal">แคลอรี่</Label>
                 <Input
                   id="qKcal"
                   type="number"
@@ -319,7 +323,7 @@ export function QuickAddFoodDialog({
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="qPro">Protein (g)</Label>
+                <Label htmlFor="qPro">โปรตีน (g)</Label>
                 <Input
                   id="qPro"
                   type="number"
@@ -331,7 +335,7 @@ export function QuickAddFoodDialog({
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="qCarb">Carbs (g)</Label>
+                <Label htmlFor="qCarb">คาร์บ (g)</Label>
                 <Input
                   id="qCarb"
                   type="number"
@@ -343,7 +347,7 @@ export function QuickAddFoodDialog({
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="qFat">Fat (g)</Label>
+                <Label htmlFor="qFat">ไขมัน (g)</Label>
                 <Input
                   id="qFat"
                   type="number"
@@ -356,19 +360,19 @@ export function QuickAddFoodDialog({
               </div>
             </div>
 
-            <label className="flex items-center gap-2 text-xs text-muted-foreground pt-1">
+            <label className="flex min-h-[36px] items-center gap-2.5 text-xs text-muted-foreground">
               <input
                 type="checkbox"
                 checked={saveToLibrary}
                 onChange={(e) => setSaveToLibrary(e.target.checked)}
-                className="h-4 w-4 rounded accent-emerald-500"
+                className="h-4 w-4 rounded accent-[#FF5C00]"
               />
-              บันทึกเมนูนี้เก็บไว้ในคลังอาหารโปรดสำหรับวันถัดไป
+              บันทึกไว้ในรายการโปรด
             </label>
 
             <Button type="submit" className="w-full" disabled={quickAddLog.isPending}>
               <Plus className="h-4 w-4" />
-              บันทึกเข้า{mealLabel}
+              บันทึก{mealLabel}
             </Button>
           </form>
         )}

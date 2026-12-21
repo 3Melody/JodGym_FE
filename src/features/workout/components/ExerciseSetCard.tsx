@@ -1,6 +1,4 @@
 import { Check, Plus, Trash2 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import {
   evaluateProgressiveOverload,
   type Exercise,
@@ -18,40 +16,22 @@ import { platform } from '@/platform';
 import { useActiveWorkoutStore } from '../store/active-workout.store';
 import { OverloadVerdictBadge } from './OverloadVerdictBadge';
 
-const SET_TYPE_CYCLE: readonly SetType[] = [
-  'working',
-  'warmup',
-  'dropset',
-  'failure',
-];
+const SET_TYPE_CYCLE: readonly SetType[] = ['working', 'warmup', 'dropset', 'failure'];
 
-function getSetBadgeLabel(setType: SetType, workingNumber: number): {
-  label: string;
-  className: string;
-} {
+function getSetBadge(setType: SetType, workingNumber: number) {
   switch (setType) {
     case 'warmup':
-      return {
-        label: 'W',
-        className: 'border-amber-500/40 bg-amber-500/15 text-amber-300',
-      };
+      return { label: 'W', className: 'bg-amber-500/15 text-amber-600 dark:text-amber-400' };
     case 'dropset':
-      return {
-        label: 'D',
-        className: 'border-purple-500/40 bg-purple-500/15 text-purple-300',
-      };
+      return { label: 'D', className: 'bg-violet-500/15 text-violet-600 dark:text-violet-300' };
     case 'failure':
-      return {
-        label: 'F',
-        className: 'border-rose-500/40 bg-rose-500/15 text-rose-300',
-      };
+      return { label: 'F', className: 'bg-rose-500/15 text-rose-600 dark:text-rose-400' };
     default:
-      return {
-        label: String(workingNumber),
-        className: 'border-border bg-secondary text-foreground',
-      };
+      return { label: String(workingNumber), className: 'bg-fill/10 text-foreground' };
   }
 }
+
+const GRID = 'grid grid-cols-[44px_1fr_68px_60px_44px] items-center gap-2';
 
 export function ExerciseSetCard({
   exercise,
@@ -102,81 +82,65 @@ export function ExerciseSetCard({
     previousSessions: overloadHistory,
   });
 
-  const unitLabel = unitSystem === 'imperial' ? 'lbs' : 'kg';
-
+  const lastSet = sets[sets.length - 1];
   let workingCounter = 0;
 
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="pb-2.5 space-y-2 bg-zinc-900/50 border-b border-border/60">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <h3 className="font-bold text-sm leading-snug">{exercise.name}</h3>
-            {exercise.nameTh && (
-              <p className="text-xs text-muted-foreground">{exercise.nameTh}</p>
-            )}
-          </div>
-          <span className="rounded-md bg-secondary px-2 py-0.5 text-[10px] font-medium text-muted-foreground uppercase">
-            {exercise.equipmentType}
-          </span>
+    <section className="glass rounded-3xl p-4">
+      <div className="space-y-2">
+        <div>
+          <h3 className="text-base font-semibold tracking-tight">{exercise.name}</h3>
+          {exercise.nameTh && (
+            <p className="text-xs text-muted-foreground">{exercise.nameTh}</p>
+          )}
         </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <OverloadVerdictBadge result={overloadResult} unitSystem={unitSystem} />
-
           {overloadResult.previous?.bestSet && (
-            <span className="text-[11px] text-muted-foreground">
-              ครั้งก่อน Top:{' '}
-              <strong className="text-foreground">
-                {formatWeightDisplay(
-                  overloadResult.previous.bestSet.weightKg,
-                  unitSystem,
-                )}{' '}
-                × {overloadResult.previous.bestSet.reps}
+            <span className="text-[11px] tabular-nums text-muted-foreground">
+              ครั้งก่อน{' '}
+              <strong className="font-semibold text-foreground">
+                {formatWeightDisplay(overloadResult.previous.bestSet.weightKg, unitSystem)} ×{' '}
+                {overloadResult.previous.bestSet.reps}
               </strong>
             </span>
           )}
         </div>
-      </CardHeader>
+      </div>
 
-      <CardContent className="p-3 space-y-2">
-        <div className="grid grid-cols-[34px_1fr_68px_56px_46px_40px_28px] items-center gap-1.5 px-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-          <span className="text-center">เซต</span>
-          <span>ครั้งก่อน</span>
-          <span className="text-center">{unitLabel}</span>
-          <span className="text-center">Reps</span>
-          <span className="text-center">RPE</span>
-          <span className="text-center">เสร็จ</span>
-          <span />
-        </div>
+      <div className={`${GRID} mt-4 px-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground`}>
+        <span className="text-center">SET</span>
+        <span>ก่อนหน้า</span>
+        <span className="text-center">{unitSystem === 'imperial' ? 'LBS' : 'KG'}</span>
+        <span className="text-center">REPS</span>
+        <span className="text-center">✓</span>
+      </div>
 
+      <div className="mt-1 divide-y divide-fill/5">
         {sets.map((set) => {
-          if (set.setType !== 'warmup') {
-            workingCounter += 1;
-          }
-          const badge = getSetBadgeLabel(set.setType, workingCounter);
+          if (set.setType !== 'warmup') workingCounter += 1;
+          const badge = getSetBadge(set.setType, workingCounter);
           const prevMatch =
             set.setType !== 'warmup' ? prevWorkingSets[workingCounter - 1] : undefined;
-
           const displayWeight = fromCanonicalKg(set.weightKg, unitSystem);
 
           return (
             <div
               key={set.id}
-              className={`grid grid-cols-[34px_1fr_68px_56px_46px_40px_28px] items-center gap-1.5 rounded-xl px-1 py-1 transition-colors ${
-                set.isCompleted ? 'bg-emerald-500/10' : 'bg-background/40'
+              className={`${GRID} -mx-2 rounded-xl px-2 py-1.5 transition-colors ${
+                set.isCompleted ? 'bg-fill/[0.06]' : ''
               }`}
             >
               <button
                 type="button"
-                title="แตะเพื่อเปลี่ยนประเภทเซต (Working / Warmup / Dropset / Failure)"
+                aria-label="เปลี่ยนประเภทเซต"
                 onClick={() => {
                   const idx = SET_TYPE_CYCLE.indexOf(set.setType);
-                  const nextType =
-                    SET_TYPE_CYCLE[(idx + 1) % SET_TYPE_CYCLE.length] ?? 'working';
-                  onUpdateSet(set.id, { setType: nextType });
+                  onUpdateSet(set.id, {
+                    setType: SET_TYPE_CYCLE[(idx + 1) % SET_TYPE_CYCLE.length] ?? 'working',
+                  });
                 }}
-                className={`h-9 w-8 rounded-lg border text-xs font-bold ${badge.className}`}
+                className={`flex min-h-[44px] items-center justify-center rounded-xl text-sm font-bold tabular-nums ${badge.className}`}
               >
                 {badge.label}
               </button>
@@ -184,19 +148,16 @@ export function ExerciseSetCard({
               {prevMatch ? (
                 <button
                   type="button"
-                  title="แตะเพื่อคัดลอกน้ำหนักและจำนวนครั้งจากรอบก่อน"
+                  aria-label="ใช้ค่าจากครั้งก่อน"
                   onClick={() =>
-                    onUpdateSet(set.id, {
-                      weightKg: prevMatch.weightKg,
-                      reps: prevMatch.reps,
-                    })
+                    onUpdateSet(set.id, { weightKg: prevMatch.weightKg, reps: prevMatch.reps })
                   }
-                  className="truncate text-left text-xs text-muted-foreground hover:text-foreground"
+                  className="min-h-[44px] truncate text-left text-sm tabular-nums text-muted-foreground"
                 >
                   {fromCanonicalKg(prevMatch.weightKg, unitSystem)} × {prevMatch.reps}
                 </button>
               ) : (
-                <span className="text-xs text-muted-foreground/50">—</span>
+                <span className="text-sm text-muted-foreground/50">—</span>
               )}
 
               <input
@@ -210,12 +171,10 @@ export function ExerciseSetCard({
                 onChange={(e) => {
                   const raw = e.target.value === '' ? 0 : Number(e.target.value);
                   if (!Number.isNaN(raw)) {
-                    onUpdateSet(set.id, {
-                      weightKg: toCanonicalKg(raw, unitSystem),
-                    });
+                    onUpdateSet(set.id, { weightKg: toCanonicalKg(raw, unitSystem) });
                   }
                 }}
-                className="h-9 w-full rounded-lg border border-input bg-background px-1.5 text-center text-sm font-semibold focus:outline-none focus:ring-1 focus:ring-primary"
+                className="h-11 w-full rounded-xl bg-fill/10 text-center text-base font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-fill/30"
               />
 
               <input
@@ -227,33 +186,14 @@ export function ExerciseSetCard({
                 placeholder="0"
                 onChange={(e) => {
                   const raw = e.target.value === '' ? 0 : parseInt(e.target.value, 10);
-                  if (!Number.isNaN(raw)) {
-                    onUpdateSet(set.id, { reps: Math.max(0, raw) });
-                  }
+                  if (!Number.isNaN(raw)) onUpdateSet(set.id, { reps: Math.max(0, raw) });
                 }}
-                className="h-9 w-full rounded-lg border border-input bg-background px-1 text-center text-sm font-semibold focus:outline-none focus:ring-1 focus:ring-primary"
+                className="h-11 w-full rounded-xl bg-fill/10 text-center text-base font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-fill/30"
               />
-
-              <select
-                aria-label="RPE"
-                value={set.rpe ?? ''}
-                onChange={(e) => {
-                  const val = e.target.value === '' ? null : Number(e.target.value);
-                  onUpdateSet(set.id, { rpe: val });
-                }}
-                className="h-9 w-full rounded-lg border border-input bg-background px-0.5 text-center text-xs"
-              >
-                <option value="">-</option>
-                {[6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10].map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </select>
 
               <button
                 type="button"
-                aria-label="บันทึกเซตเสร็จสิ้น"
+                aria-label="ทำเซตเสร็จ"
                 onClick={() => {
                   const nextDone = !set.isCompleted;
                   onUpdateSet(set.id, { isCompleted: nextDone });
@@ -262,46 +202,40 @@ export function ExerciseSetCard({
                     triggerRestTimer(defaultRestSeconds, exercise.name);
                   }
                 }}
-                className={`flex h-9 w-9 items-center justify-center rounded-lg border transition-colors ${
-                  set.isCompleted
-                    ? 'border-emerald-500 bg-emerald-500 text-zinc-950'
-                    : 'border-border bg-secondary text-muted-foreground hover:text-foreground'
+                className={`flex h-11 w-11 items-center justify-center rounded-xl transition-colors ${
+                  set.isCompleted ? 'bg-primary text-primary-foreground' : 'bg-fill/10 text-muted-foreground'
                 }`}
               >
-                <Check className="h-4 w-4 stroke-[2.6px]" />
-              </button>
-
-              <button
-                type="button"
-                aria-label="ลบเซต"
-                onClick={() => onDeleteSet(set.id)}
-                className="flex h-8 w-7 items-center justify-center rounded-md text-muted-foreground/70 hover:text-destructive"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Check className="h-5 w-5 stroke-[2.6px]" />
               </button>
             </div>
           );
         })}
+      </div>
 
-        <div className="flex items-center justify-between pt-1">
-          <Button
+      <div className="mt-3 flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            const nextPrev = prevWorkingSets[workingCounter];
+            onAddSet({ prefillWeightKg: nextPrev?.weightKg, prefillReps: nextPrev?.reps });
+          }}
+          className="flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-2xl bg-fill/10 text-sm font-semibold"
+        >
+          <Plus className="h-4 w-4" />
+          เพิ่มเซต
+        </button>
+        {lastSet && (
+          <button
             type="button"
-            variant="secondary"
-            size="sm"
-            className="w-full text-xs h-9"
-            onClick={() => {
-              const nextPrev = prevWorkingSets[workingCounter];
-              onAddSet({
-                prefillWeightKg: nextPrev?.weightKg,
-                prefillReps: nextPrev?.reps,
-              });
-            }}
+            aria-label="ลบเซตล่าสุด"
+            onClick={() => onDeleteSet(lastSet.id)}
+            className="flex min-h-[44px] w-11 items-center justify-center rounded-2xl bg-fill/5 text-muted-foreground"
           >
-            <Plus className="h-3.5 w-3.5" />
-            เพิ่มเซต ({exercise.name})
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+            <Trash2 className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+    </section>
   );
 }

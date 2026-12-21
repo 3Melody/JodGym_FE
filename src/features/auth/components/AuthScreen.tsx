@@ -1,9 +1,9 @@
 import { useNavigate } from '@tanstack/react-router';
-import { Cloud, ShieldCheck } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import type React from 'react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input, Label } from '@/components/ui/input';
 import type { GoalType } from '@/domain';
 import { authApi } from '@/infrastructure/api/auth.api';
@@ -23,27 +23,25 @@ export function AuthScreen() {
 
   if (user) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>เชื่อมต่อบัญชี Cloud แล้ว</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4 text-sm">
-          <p className="text-muted-foreground">
-            เข้าสู่ระบบในชื่อ <span className="font-semibold text-foreground">{user.email}</span>
-          </p>
-          <div className="flex gap-2">
-            <Button onClick={() => void navigate({ to: '/' })} className="flex-1">
-              กลับหน้าซ้อมเวท
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => void authApi.logout()}
-            >
-              ออกจากระบบ
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+      <div className="space-y-4">
+        <h2 className="text-2xl font-bold tracking-tight">บัญชีของคุณ</h2>
+        <Card>
+          <CardContent className="space-y-4 p-5 text-sm">
+            <p className="text-muted-foreground">
+              เข้าสู่ระบบด้วย{' '}
+              <span className="font-semibold text-foreground">{user.email}</span>
+            </p>
+            <div className="flex gap-2">
+              <Button onClick={() => void navigate({ to: '/' })} className="flex-1">
+                กลับหน้าซ้อม
+              </Button>
+              <Button variant="secondary" onClick={() => void authApi.logout()}>
+                ออกจากระบบ
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
     );
   }
 
@@ -68,45 +66,50 @@ export function AuthScreen() {
       setErrorMsg(
         err instanceof Error
           ? err.message
-          : 'ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ (คุณยังใช้งานโหมดออฟไลน์ในเครื่องได้เต็มรูปแบบ)',
+          : 'ยังไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้ในขณะนี้ คุณยังจดซ้อมต่อในเครื่องได้ตามปกติ',
       );
     } finally {
       setBusy(false);
     }
   }
 
-  async function handleNativeOAuthPrompt(provider: 'google' | 'apple') {
+  function handleOAuthUnavailable(providerLabel: string) {
     setErrorMsg(
-      provider === 'apple'
-        ? 'Sign in with Apple พร้อมเชื่อมต่อ ID Token บน Capacitor iOS (@capacitor-community/apple-sign-in) ไปยัง POST /api/v1/auth/oauth/apple'
-        : 'Google Sign-In พร้อมเชื่อมต่อ ID Token ไปยัง POST /api/v1/auth/oauth/google เมื่อตั้งค่า GOOGLE_CLIENT_ID',
+      `การเข้าสู่ระบบด้วย ${providerLabel} จะเปิดใช้งานบนแอปมือถือ ในระหว่างนี้สามารถใช้อีเมลหรือจดซ้อมต่อได้ทันที`,
     );
   }
 
   return (
-    <div className="space-y-4">
-      <div className="rounded-2xl border border-primary/30 bg-primary/10 p-3.5 text-xs text-emerald-200 flex items-start gap-2.5">
-        <Cloud className="h-4 w-4 text-primary shrink-0 mt-0.5" />
+    <div className="space-y-5">
+      <div className="flex items-center gap-3">
+        <button
+          type="button"
+          aria-label="ย้อนกลับ"
+          onClick={() => void navigate({ to: '/' })}
+          className="glass flex h-11 w-11 items-center justify-center rounded-full"
+        >
+          <ChevronLeft className="h-5 w-5" />
+        </button>
         <div>
-          <p className="font-semibold">ซิงก์ข้อมูลออฟไลน์ขึ้น Cloud อัตโนมัติ</p>
-          <p className="text-emerald-200/80 mt-0.5">
-            เซสชันการซ้อมและรายการอาหารที่คุณบันทึกไว้ในโหมดออฟไลน์จะถูกย้ายและซิงก์เข้าบัญชีของคุณทันทีหลังเข้าสู่ระบบ
+          <h2 className="text-xl font-bold tracking-tight">บัญชี JodGym</h2>
+          <p className="text-xs text-muted-foreground">
+            ซิงก์ข้อมูลการซ้อมและมื้ออาหารข้ามอุปกรณ์อัตโนมัติ
           </p>
         </div>
       </div>
 
       <Card>
-        <CardHeader className="pb-3">
-          <div className="grid grid-cols-2 gap-1 rounded-xl bg-secondary p-1">
+        <CardContent className="space-y-4 p-5">
+          <div className="grid grid-cols-2 gap-1 rounded-2xl bg-fill/[0.07] p-1">
             <button
               type="button"
               onClick={() => {
                 setMode('login');
                 setErrorMsg(null);
               }}
-              className={`rounded-lg py-2 text-xs font-semibold transition-colors ${
+              className={`min-h-[42px] rounded-xl text-sm font-semibold transition-colors ${
                 mode === 'login'
-                  ? 'bg-background text-foreground shadow-xs'
+                  ? 'bg-primary text-primary-foreground'
                   : 'text-muted-foreground'
               }`}
             >
@@ -118,49 +121,47 @@ export function AuthScreen() {
                 setMode('register');
                 setErrorMsg(null);
               }}
-              className={`rounded-lg py-2 text-xs font-semibold transition-colors ${
+              className={`min-h-[42px] rounded-xl text-sm font-semibold transition-colors ${
                 mode === 'register'
-                  ? 'bg-background text-foreground shadow-xs'
+                  ? 'bg-primary text-primary-foreground'
                   : 'text-muted-foreground'
               }`}
             >
-              สมัครสมาชิกใหม่
+              สมัครสมาชิก
             </button>
           </div>
-        </CardHeader>
 
-        <CardContent className="space-y-4">
-          <form onSubmit={handleSubmit} className="space-y-3">
+          <form onSubmit={handleSubmit} className="space-y-3.5">
             {mode === 'register' && (
               <>
                 <div className="space-y-1.5">
                   <Label htmlFor="displayName">ชื่อที่แสดง</Label>
                   <Input
                     id="displayName"
-                    placeholder="เช่น โค้ชเจ / นักกล้ามสายคลีน"
+                    placeholder="เช่น เจ"
                     value={displayName}
                     onChange={(e) => setDisplayName(e.target.value)}
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label>เป้าหมายหลัก (Goal)</Label>
-                  <div className="grid grid-cols-3 gap-1.5">
+                  <Label>เป้าหมายหลัก</Label>
+                  <div className="grid grid-cols-3 gap-1 rounded-2xl bg-fill/[0.07] p-1">
                     {(
                       [
-                        { id: 'cut', label: 'ลดไขมัน (Cut)' },
+                        { id: 'cut', label: 'ลดไขมัน' },
                         { id: 'maintain', label: 'คงน้ำหนัก' },
-                        { id: 'bulk', label: 'เพิ่มกล้าม (Bulk)' },
+                        { id: 'bulk', label: 'เพิ่มกล้าม' },
                       ] as const
                     ).map((g) => (
                       <button
                         key={g.id}
                         type="button"
                         onClick={() => setGoalType(g.id)}
-                        className={`rounded-lg border py-2 px-2 text-xs font-medium transition-colors ${
+                        className={`min-h-[38px] rounded-xl text-xs font-semibold transition-colors ${
                           goalType === g.id
-                            ? 'border-primary bg-primary/15 text-primary'
-                            : 'border-border bg-background text-muted-foreground'
+                            ? 'bg-primary text-primary-foreground'
+                            : 'text-muted-foreground'
                         }`}
                       >
                         {g.label}
@@ -178,38 +179,38 @@ export function AuthScreen() {
                 type="email"
                 required
                 autoComplete="email"
-                placeholder="you@example.com"
+                placeholder="name@email.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="password">รหัสผ่าน (อย่างน้อย 8 ตัวอักษร)</Label>
+              <Label htmlFor="password">รหัสผ่าน</Label>
               <Input
                 id="password"
                 type="password"
                 required
                 minLength={8}
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                placeholder="••••••••"
+                placeholder="อย่างน้อย 8 ตัวอักษร"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
               />
             </div>
 
             {errorMsg && (
-              <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-2.5 text-xs text-red-300">
+              <div className="rounded-2xl bg-rose-500/10 p-3 text-xs text-rose-600 dark:text-rose-400">
                 {errorMsg}
               </div>
             )}
 
-            <Button type="submit" className="w-full" disabled={busy}>
+            <Button type="submit" size="lg" className="w-full" disabled={busy}>
               {busy
                 ? 'กำลังดำเนินการ...'
                 : mode === 'login'
-                  ? 'เข้าสู่ระบบและซิงก์ข้อมูล'
-                  : 'สร้างบัญชีและซิงก์ข้อมูล'}
+                  ? 'เข้าสู่ระบบ'
+                  : 'สร้างบัญชี'}
             </Button>
           </form>
 
@@ -217,43 +218,35 @@ export function AuthScreen() {
             <div className="absolute inset-0 flex items-center">
               <span className="w-full border-t border-border" />
             </div>
-            <div className="relative flex justify-center text-[11px] uppercase">
-              <span className="bg-card px-2 text-muted-foreground">
-                หรือเข้าสู่ระบบด้วย (App Store Ready)
-              </span>
+            <div className="relative flex justify-center text-xs">
+              <span className="bg-card px-2.5 text-muted-foreground">หรือ</span>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-2">
             <Button
               type="button"
-              variant="outline"
-              onClick={() => void handleNativeOAuthPrompt('apple')}
+              variant="secondary"
+              onClick={() => handleOAuthUnavailable('Apple')}
             >
-              Sign in with Apple
+              Apple
             </Button>
             <Button
               type="button"
-              variant="outline"
-              onClick={() => void handleNativeOAuthPrompt('google')}
+              variant="secondary"
+              onClick={() => handleOAuthUnavailable('Google')}
             >
               Google
             </Button>
           </div>
 
-          <div className="flex items-center justify-between pt-1 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1">
-              <ShieldCheck className="h-3.5 w-3.5 text-primary" />
-              เข้ายิมไม่มีเน็ต?
-            </span>
-            <button
-              type="button"
-              onClick={() => void navigate({ to: '/' })}
-              className="font-semibold text-primary hover:underline"
-            >
-              ใช้งานโหมดออฟไลน์ต่อทันที →
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => void navigate({ to: '/' })}
+            className="min-h-[44px] w-full text-center text-xs font-semibold text-muted-foreground hover:text-foreground"
+          >
+            ใช้งานต่อโดยไม่สร้างบัญชี
+          </button>
         </CardContent>
       </Card>
     </div>
