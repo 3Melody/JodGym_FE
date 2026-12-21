@@ -31,7 +31,7 @@ function getSetBadge(setType: SetType, workingNumber: number) {
   }
 }
 
-const GRID = 'grid grid-cols-[44px_1fr_68px_60px_44px] items-center gap-2';
+const GRID = 'grid grid-cols-[40px_minmax(0,1fr)_64px_56px_44px] items-center gap-1.5';
 
 export function ExerciseSetCard({
   exercise,

@@ -113,7 +113,7 @@ export function QuickAddFoodDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="overflow-hidden">
         <DialogHeader>
           <DialogTitle>เพิ่มอาหาร · {mealLabel}</DialogTitle>
         </DialogHeader>
@@ -145,7 +145,7 @@ export function QuickAddFoodDialog({
         </div>
 
         {/* Portion Selector */}
-        <div className="flex items-center justify-between gap-2 rounded-2xl bg-fill/[0.05] px-3.5 py-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-fill/[0.05] px-3.5 py-2">
           <span className="text-xs font-medium text-muted-foreground">สัดส่วน</span>
           <div className="flex items-center gap-1 tabular-nums">
             {[0.5, 1, 1.5, 2].map((preset) => (
@@ -175,7 +175,7 @@ export function QuickAddFoodDialog({
         </div>
 
         {tab === 'library' ? (
-          <div className="space-y-3">
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
             <div className="relative">
               <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-muted-foreground" />
               <Input
@@ -308,7 +308,7 @@ export function QuickAddFoodDialog({
               </div>
             </div>
 
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               <div className="space-y-1">
                 <Label htmlFor="qKcal">แคลอรี่</Label>
                 <Input

@@ -79,7 +79,7 @@ export function ExercisePickerDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="overflow-hidden">
         <DialogHeader>
           <DialogTitle>
             {showCreateForm ? 'เพิ่มท่าของฉัน' : 'เลือกท่าออกกำลังกาย'}
@@ -87,7 +87,7 @@ export function ExercisePickerDialog({
         </DialogHeader>
 
         {showCreateForm ? (
-          <form onSubmit={handleCreateCustom} className="space-y-3.5 pt-1">
+          <form onSubmit={handleCreateCustom} className="min-w-0 space-y-3.5 pt-1">
             <div className="space-y-1.5">
               <Label htmlFor="customExName">ชื่อท่า</Label>
               <Input
@@ -110,7 +110,7 @@ export function ExercisePickerDialog({
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <Label htmlFor="customMuscle">กล้ามเนื้อหลัก</Label>
                 <select
                   id="customMuscle"
@@ -126,7 +126,7 @@ export function ExercisePickerDialog({
                 </select>
               </div>
 
-              <div className="space-y-1.5">
+              <div className="min-w-0 space-y-1.5">
                 <Label htmlFor="customEquip">อุปกรณ์</Label>
                 <select
                   id="customEquip"
@@ -158,9 +158,9 @@ export function ExercisePickerDialog({
             </div>
           </form>
         ) : (
-          <div className="space-y-3">
-            <div className="relative">
-              <Search className="absolute left-3.5 top-3.5 h-4 w-4 text-muted-foreground" />
+          <div className="flex min-h-0 w-full min-w-0 flex-1 flex-col gap-3">
+            <div className="relative shrink-0">
+              <Search className="pointer-events-none absolute left-3.5 top-3.5 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="ค้นหาท่า เช่น Bench, ดึงข้อ, Squat"
                 value={search}
@@ -169,7 +169,7 @@ export function ExercisePickerDialog({
               />
             </div>
 
-            <div className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1">
+            <div className="no-scrollbar flex w-full min-w-0 shrink-0 gap-1.5 overflow-x-auto py-0.5">
               {MUSCLE_FILTERS.map((m) => (
                 <button
                   key={m.value}
@@ -186,7 +186,7 @@ export function ExercisePickerDialog({
               ))}
             </div>
 
-            <div className="max-h-[44dvh] divide-y divide-fill/5 overflow-y-auto rounded-2xl bg-fill/[0.04] px-3">
+            <div className="max-h-[44dvh] w-full divide-y divide-fill/5 overflow-y-auto overscroll-contain rounded-2xl bg-fill/[0.04] px-3 py-1">
               {exercises.map((ex) => (
                 <button
                   key={ex.id}
@@ -195,18 +195,20 @@ export function ExercisePickerDialog({
                     onSelectExercise(ex);
                     onOpenChange(false);
                   }}
-                  className="flex min-h-[60px] w-full items-center gap-3 py-2.5 text-left transition-opacity active:opacity-70"
+                  className="flex min-h-[60px] w-full min-w-0 items-center gap-3 py-2.5 text-left transition-opacity active:opacity-70"
                 >
                   <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-fill/10">
                     <Dumbbell className="h-4 w-4 text-muted-foreground" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold">{ex.name}</p>
+                    <p className="truncate text-sm font-semibold leading-snug">
+                      {ex.name}
+                    </p>
                     <p className="truncate text-xs text-muted-foreground">
                       {ex.nameTh ?? EQUIPMENT_LABELS[ex.equipmentType]}
                     </p>
                   </div>
-                  <span className="shrink-0 text-xs text-muted-foreground">
+                  <span className="shrink-0 rounded-full bg-fill/[0.06] px-2 py-0.5 text-[11px] text-muted-foreground">
                     {EQUIPMENT_LABELS[ex.equipmentType]}
                   </span>
                   <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/50" />
@@ -223,7 +225,7 @@ export function ExercisePickerDialog({
             <Button
               type="button"
               variant="secondary"
-              className="w-full"
+              className="w-full shrink-0"
               onClick={() => {
                 setCustomName(search);
                 setShowCreateForm(true);
