@@ -20,7 +20,11 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input, Label } from '@/components/ui/input';
-import type { GoalType, UnitSystem } from '@/domain';
+import {
+  getArchetypeMeta,
+  type GoalType,
+  type UnitSystem,
+} from '@/domain';
 import {
   useActiveProfile,
   useUpdateProfileGoals,
@@ -197,7 +201,33 @@ export function SettingsScreen() {
         </Link>
       )}
 
-      {/* 2. Appearance */}
+      {/* 2. Personal Coach Plan Shortcut */}
+      <Link
+        to="/coach"
+        className="glass flex min-h-[72px] items-center gap-3.5 rounded-3xl p-4 transition-opacity active:opacity-75"
+      >
+        {getArchetypeMeta(profile?.physiqueGoal) ? (
+          <img
+            src={getArchetypeMeta(profile?.physiqueGoal)!.imageUrl}
+            alt={getArchetypeMeta(profile?.physiqueGoal)!.title}
+            className="h-12 w-12 shrink-0 rounded-2xl object-cover object-top"
+          />
+        ) : (
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-brand/15 text-brand">
+            <Sparkles className="h-5 w-5" />
+          </div>
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold">โค้ชวางแผนหุ่นและโภชนาการ</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {getArchetypeMeta(profile?.physiqueGoal)?.title ??
+              'คำนวณแคลอรี่และเลือกทรงหุ่นเป้าหมายของคุณ'}
+          </p>
+        </div>
+        <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground/60" />
+      </Link>
+
+      {/* 3. Appearance */}
       <Card>
         <CardHeader className="pb-2.5">
           <CardTitle className="text-base">ธีม</CardTitle>

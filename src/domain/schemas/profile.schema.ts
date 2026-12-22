@@ -7,6 +7,19 @@ export type GoalType = z.infer<typeof goalTypeSchema>;
 export const unitSystemSchema = z.enum(['metric', 'imperial']);
 export type UnitSystem = z.infer<typeof unitSystemSchema>;
 
+export const genderSchema = z.enum(['male', 'female']);
+export type Gender = z.infer<typeof genderSchema>;
+
+export const physiqueGoalSchema = z.enum([
+  'v_taper',
+  'lean_defined',
+  'muscle_mass',
+  'hourglass_glutes',
+  'lean_toned',
+  'athletic_fit',
+]);
+export type PhysiqueGoal = z.infer<typeof physiqueGoalSchema>;
+
 export const profileSchema = syncTimestampsSchema.extend({
   id: uuidSchema,
   userId: uuidSchema,
@@ -19,20 +32,32 @@ export const profileSchema = syncTimestampsSchema.extend({
   bodyweightKg: z.number().gt(0).max(500).nullable().default(null),
   unitSystem: unitSystemSchema.default('metric'),
   defaultRestSeconds: z.number().int().min(10).max(900).default(90),
+  gender: genderSchema.nullable().default(null),
+  age: z.number().int().min(12).max(100).nullable().default(null),
+  heightCm: z.number().min(100).max(250).nullable().default(null),
+  trainingDaysPerWeek: z.number().int().min(1).max(7).nullable().default(null),
+  physiqueGoal: physiqueGoalSchema.nullable().default(null),
+  onboardingCompleted: z.boolean().default(false),
 });
 
 export type Profile = z.infer<typeof profileSchema>;
 
-export const updateProfileGoalsInputSchema = profileSchema.pick({
-  displayName: true,
-  goalType: true,
-  targetKcal: true,
-  targetProteinG: true,
-  targetCarbsG: true,
-  targetFatG: true,
-  bodyweightKg: true,
-  unitSystem: true,
-  defaultRestSeconds: true,
+export const updateProfileGoalsInputSchema = z.object({
+  displayName: z.string().trim().min(1).max(100).nullable(),
+  goalType: goalTypeSchema,
+  targetKcal: z.number().int().min(500).max(15000),
+  targetProteinG: z.number().int().min(0).max(1000),
+  targetCarbsG: z.number().int().min(0).max(2000),
+  targetFatG: z.number().int().min(0).max(1000),
+  bodyweightKg: z.number().gt(0).max(500).nullable(),
+  unitSystem: unitSystemSchema,
+  defaultRestSeconds: z.number().int().min(10).max(900),
+  gender: genderSchema.nullable().optional(),
+  age: z.number().int().min(12).max(100).nullable().optional(),
+  heightCm: z.number().min(100).max(250).nullable().optional(),
+  trainingDaysPerWeek: z.number().int().min(1).max(7).nullable().optional(),
+  physiqueGoal: physiqueGoalSchema.nullable().optional(),
+  onboardingCompleted: z.boolean().optional(),
 });
 
 export type UpdateProfileGoalsInput = z.infer<typeof updateProfileGoalsInputSchema>;

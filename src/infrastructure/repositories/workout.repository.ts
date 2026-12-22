@@ -3,11 +3,13 @@ import {
   type Exercise,
   type HistoricalSessionInput,
   type SetType,
+  type WorkoutPreset,
   type WorkoutSession,
   type WorkoutSet,
   workoutSessionSchema,
   workoutSetSchema,
 } from '@/domain';
+import { apiRequest } from '../api/http-client';
 import {
   ensureLocalBootstrap,
   GUEST_USER_ID,
@@ -16,6 +18,7 @@ import {
 } from '../db/dexie-db';
 import { syncEngine } from '../sync/sync-engine';
 import { useSyncSessionStore } from '../sync/sync-store';
+import { ensurePresetExercisesExistLocally } from './preset.repository';
 
 export interface SessionWithSets {
   session: WorkoutSession;
@@ -158,6 +161,138 @@ export const workoutRepository = {
     );
 
     if (isCloud) syncEngine.scheduleDebouncedSync();
+    return session;
+  },
+
+  /**
+   * Starts a monthly repeatable workout directly from a WorkoutPreset:
+   * - Pre-populates every exercise and its target sets in order
+   * - Carries over the athlete's previous completed weights & reps per set automatically
+   *   so week-over-week Progressive Overload throughout the month is effortless!
+   */
+  async startSessionFromPreset(preset: WorkoutPreset): Promise<WorkoutSession> {
+    const userId = useSyncSessionStore.getState().activeUserId;
+    const profile = await ensureLocalBootstrap(userId);
+
+    const existing = await this.getInProgressSession();
+    if (existing) {
+      return existing.session;
+    }
+
+    await ensurePresetExercisesExistLocally(preset.items);
+
+    // Build lookup of most recent completed working sets per exerciseId
+    const history = await this.getCompletedHistoryForOverload();
+    history.sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
+
+    const latestSetsByExercise = new Map<
+      string,
+      Array<{ weightKg: number; reps: number }>
+    >();
+    for (const histSession of history) {
+      const seenInThisSession = new Set<string>();
+      for (const s of histSession.sets) {
+        if (s.setType === 'warmup' || !s.isCompleted) continue;
+        if (!latestSetsByExercise.has(s.exerciseId) || seenInThisSession.has(s.exerciseId)) {
+          seenInThisSession.add(s.exerciseId);
+          const arr = latestSetsByExercise.get(s.exerciseId) ?? [];
+          arr.push(s);
+          latestSetsByExercise.set(s.exerciseId, arr);
+        }
+      }
+    }
+
+    const nowIso = new Date().toISOString();
+    const session = workoutSessionSchema.parse({
+      id: crypto.randomUUID(),
+      userId,
+      name: preset.title,
+      status: 'in_progress',
+      startedAt: nowIso,
+      endedAt: null,
+      sessionBodyweightKg: profile.bodyweightKg,
+      notes: preset.description ?? null,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      deletedAt: null,
+    });
+
+    const setsToCreate: WorkoutSet[] = [];
+    let orderCounter = 0;
+
+    for (const item of preset.items) {
+      const prevWorkingSets = latestSetsByExercise.get(item.exerciseId) ?? [];
+      for (let i = 0; i < item.targetSets; i += 1) {
+        orderCounter += 1;
+        const prevMatch =
+          prevWorkingSets[i] ?? prevWorkingSets[prevWorkingSets.length - 1];
+        const weightKg = prevMatch?.weightKg ?? 0;
+        const reps = prevMatch?.reps ?? item.defaultReps;
+
+        const computedE1rm = calculateEpleyE1rm({
+          weightKg,
+          reps,
+          equipmentType: item.equipmentType,
+          userBodyweightKg: session.sessionBodyweightKg,
+        });
+
+        setsToCreate.push(
+          workoutSetSchema.parse({
+            id: crypto.randomUUID(),
+            userId,
+            sessionId: session.id,
+            exerciseId: item.exerciseId,
+            setOrder: orderCounter,
+            setType: 'working',
+            weightKg,
+            reps,
+            rpe: null,
+            isCompleted: false,
+            computedE1rm,
+            completedAt: null,
+            createdAt: nowIso,
+            updatedAt: nowIso,
+            deletedAt: null,
+          }),
+        );
+      }
+    }
+
+    const isCloud = userId !== GUEST_USER_ID;
+
+    await localDb.transaction(
+      'rw',
+      [localDb.workout_sessions, localDb.workout_sets, localDb.sync_outbox],
+      async () => {
+        await localDb.workout_sessions.put({
+          ...session,
+          _syncState: isCloud ? 'pending' : 'synced',
+        });
+        if (isCloud) {
+          await upsertOutboxInTx('workout_sessions', session.id, session, nowIso);
+        }
+
+        for (const s of setsToCreate) {
+          await localDb.workout_sets.put({
+            ...s,
+            _syncState: isCloud ? 'pending' : 'synced',
+          });
+          if (isCloud) {
+            await upsertOutboxInTx('workout_sets', s.id, s, nowIso);
+          }
+        }
+      },
+    );
+
+    if (isCloud) syncEngine.scheduleDebouncedSync();
+
+    if (preset.userId !== userId && useSyncSessionStore.getState().isOnline) {
+      void apiRequest(`/api/v1/presets/${preset.id}/clone`, {
+        method: 'POST',
+        skipAuth: true,
+      }).catch(() => {});
+    }
+
     return session;
   },
 

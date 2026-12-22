@@ -6,6 +6,7 @@ import type {
   LocalSyncState,
   Profile,
   SyncEntityTable,
+  WorkoutPreset,
   WorkoutSession,
   WorkoutSet,
 } from '@/domain';
@@ -39,6 +40,7 @@ export const TABLE_SYNC_PRIORITY: Record<SyncEntityTable, number> = {
   profiles: 1,
   exercises: 2,
   food_items: 2,
+  workout_presets: 2,
   workout_sessions: 3,
   workout_sets: 4,
   food_logs: 4,
@@ -47,6 +49,7 @@ export const TABLE_SYNC_PRIORITY: Record<SyncEntityTable, number> = {
 export class JodGymLocalDB extends Dexie {
   profiles!: Table<SyncedRecord<Profile>, string>;
   exercises!: Table<SyncedRecord<Exercise>, string>;
+  workout_presets!: Table<SyncedRecord<WorkoutPreset>, string>;
   workout_sessions!: Table<SyncedRecord<WorkoutSession>, string>;
   workout_sets!: Table<SyncedRecord<WorkoutSet>, string>;
   food_items!: Table<SyncedRecord<FoodItem>, string>;
@@ -60,6 +63,22 @@ export class JodGymLocalDB extends Dexie {
     this.version(1).stores({
       profiles: 'id, &userId, updatedAt',
       exercises: 'id, userId, isSystem, muscleGroup, equipmentType, updatedAt, deletedAt',
+      workout_sessions:
+        'id, userId, status, startedAt, [userId+status], updatedAt, deletedAt',
+      workout_sets:
+        'id, userId, sessionId, exerciseId, [sessionId+setOrder], [userId+exerciseId], updatedAt, deletedAt',
+      food_items: 'id, userId, isFavorite, name, updatedAt, deletedAt',
+      food_logs:
+        'id, userId, loggedDate, mealType, [userId+loggedDate], updatedAt, deletedAt',
+      sync_outbox:
+        '++seq, &[entityTable+entityId], priority, status, nextRetryAt',
+      sync_meta: 'key',
+    });
+
+    this.version(2).stores({
+      profiles: 'id, &userId, updatedAt',
+      exercises: 'id, userId, isSystem, muscleGroup, equipmentType, updatedAt, deletedAt',
+      workout_presets: 'id, userId, isPublic, focusTag, updatedAt, deletedAt',
       workout_sessions:
         'id, userId, status, startedAt, [userId+status], updatedAt, deletedAt',
       workout_sets:
@@ -133,7 +152,15 @@ export async function ensureLocalBootstrap(
     .first();
 
   if (existingProfile) {
-    return existingProfile;
+    return {
+      ...existingProfile,
+      gender: existingProfile.gender ?? null,
+      age: existingProfile.age ?? null,
+      heightCm: existingProfile.heightCm ?? null,
+      trainingDaysPerWeek: existingProfile.trainingDaysPerWeek ?? null,
+      physiqueGoal: existingProfile.physiqueGoal ?? null,
+      onboardingCompleted: existingProfile.onboardingCompleted ?? false,
+    };
   }
 
   const nowIso = new Date().toISOString();
@@ -149,6 +176,12 @@ export async function ensureLocalBootstrap(
     bodyweightKg: null,
     unitSystem: 'metric',
     defaultRestSeconds: 90,
+    gender: null,
+    age: null,
+    heightCm: null,
+    trainingDaysPerWeek: null,
+    physiqueGoal: null,
+    onboardingCompleted: false,
     createdAt: nowIso,
     updatedAt: nowIso,
     deletedAt: null,
@@ -160,7 +193,7 @@ export async function ensureLocalBootstrap(
 }
 
 /**
- * Migrates any workouts, custom exercises, or food logs recorded in Guest Offline Mode
+ * Migrates any workouts, presets, custom exercises, or food logs recorded in Guest Offline Mode
  * into the newly authenticated cloud user account and queues them for cloud sync!
  */
 export async function adoptGuestDataForUser(
@@ -174,6 +207,7 @@ export async function adoptGuestDataForUser(
     [
       localDb.profiles,
       localDb.exercises,
+      localDb.workout_presets,
       localDb.workout_sessions,
       localDb.workout_sets,
       localDb.food_items,
@@ -181,8 +215,45 @@ export async function adoptGuestDataForUser(
       localDb.sync_outbox,
     ],
     async () => {
+      const guestProfile = await localDb.profiles
+        .where('userId')
+        .equals(GUEST_USER_ID)
+        .first();
+
       if (serverProfile) {
-        await localDb.profiles.put({ ...serverProfile, _syncState: 'synced' });
+        if (guestProfile?.onboardingCompleted && !serverProfile.onboardingCompleted) {
+          const nowIso = new Date().toISOString();
+          const mergedProfile: SyncedRecord<Profile> = {
+            ...serverProfile,
+            goalType: guestProfile.goalType,
+            targetKcal: guestProfile.targetKcal,
+            targetProteinG: guestProfile.targetProteinG,
+            targetCarbsG: guestProfile.targetCarbsG,
+            targetFatG: guestProfile.targetFatG,
+            bodyweightKg: guestProfile.bodyweightKg,
+            gender: guestProfile.gender ?? null,
+            age: guestProfile.age ?? null,
+            heightCm: guestProfile.heightCm ?? null,
+            trainingDaysPerWeek: guestProfile.trainingDaysPerWeek ?? null,
+            physiqueGoal: guestProfile.physiqueGoal ?? null,
+            onboardingCompleted: true,
+            updatedAt: nowIso,
+            _syncState: 'pending',
+          };
+          await localDb.profiles.put(mergedProfile);
+          await upsertOutboxInTx('profiles', mergedProfile.id, mergedProfile, nowIso);
+        } else {
+          await localDb.profiles.put({
+            ...serverProfile,
+            gender: serverProfile.gender ?? null,
+            age: serverProfile.age ?? null,
+            heightCm: serverProfile.heightCm ?? null,
+            trainingDaysPerWeek: serverProfile.trainingDaysPerWeek ?? null,
+            physiqueGoal: serverProfile.physiqueGoal ?? null,
+            onboardingCompleted: serverProfile.onboardingCompleted ?? false,
+            _syncState: 'synced',
+          });
+        }
       }
       await localDb.profiles.where('userId').equals(GUEST_USER_ID).delete();
 
@@ -194,6 +265,25 @@ export async function adoptGuestDataForUser(
         const migrated = { ...ex, userId: cloudUserId, _syncState: 'pending' as const };
         await localDb.exercises.put(migrated);
         await upsertOutboxInTx('exercises', migrated.id, migrated, migrated.updatedAt);
+      }
+
+      const guestPresets = await localDb.workout_presets
+        .where('userId')
+        .equals(GUEST_USER_ID)
+        .toArray();
+      for (const preset of guestPresets) {
+        const migrated = {
+          ...preset,
+          userId: cloudUserId,
+          _syncState: 'pending' as const,
+        };
+        await localDb.workout_presets.put(migrated);
+        await upsertOutboxInTx(
+          'workout_presets',
+          migrated.id,
+          migrated,
+          migrated.updatedAt,
+        );
       }
 
       const guestFoodItems = await localDb.food_items

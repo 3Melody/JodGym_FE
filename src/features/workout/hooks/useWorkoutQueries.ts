@@ -4,11 +4,18 @@ import type {
   EquipmentType,
   Exercise,
   MuscleGroup,
+  SaveWorkoutPresetInput,
   SetType,
+  StarterPresetTemplate,
   UpdateProfileGoalsInput,
+  WorkoutPreset,
   WorkoutSet,
 } from '@/domain';
 import { exerciseRepository } from '@/infrastructure/repositories/exercise.repository';
+import {
+  type CommunityPresetFilters,
+  presetRepository,
+} from '@/infrastructure/repositories/preset.repository';
 import { profileRepository } from '@/infrastructure/repositories/profile.repository';
 import { workoutRepository } from '@/infrastructure/repositories/workout.repository';
 import { useSyncSessionStore } from '@/infrastructure/sync/sync-store';
@@ -70,6 +77,68 @@ export function useCreateCustomExercise() {
   });
 }
 
+export function useMyPresets() {
+  const activeUserId = useSyncSessionStore((s) => s.activeUserId);
+  return useQuery({
+    queryKey: ['presets-mine', activeUserId],
+    queryFn: () => presetRepository.listMyPresets(),
+  });
+}
+
+export function useCommunityPresets(filters?: CommunityPresetFilters) {
+  const isOnline = useSyncSessionStore((s) => s.isOnline);
+  return useQuery({
+    queryKey: [
+      'presets-community',
+      isOnline,
+      filters?.focus ?? 'all',
+      filters?.gender ?? 'all',
+      filters?.q ?? '',
+    ],
+    queryFn: () => presetRepository.listCommunityPresets(filters),
+  });
+}
+
+export function usePresetMutations() {
+  const qc = useQueryClient();
+  const invalidatePresets = () => {
+    void qc.invalidateQueries({ queryKey: ['presets-mine'] });
+    void qc.invalidateQueries({ queryKey: ['presets-community'] });
+    void qc.invalidateQueries({ queryKey: ['exercises'] });
+    void qc.invalidateQueries({ queryKey: ['exercises-map'] });
+  };
+
+  const savePreset = useMutation({
+    mutationFn: (input: SaveWorkoutPresetInput) =>
+      presetRepository.savePreset(input),
+    onSuccess: invalidatePresets,
+  });
+
+  const saveCoachStarters = useMutation({
+    mutationFn: (templates: readonly StarterPresetTemplate[]) =>
+      presetRepository.saveStarterPresetsFromCoach(templates),
+    onSuccess: invalidatePresets,
+  });
+
+  const deletePreset = useMutation({
+    mutationFn: (presetId: string) => presetRepository.deletePreset(presetId),
+    onSuccess: invalidatePresets,
+  });
+
+  const clonePreset = useMutation({
+    mutationFn: (preset: WorkoutPreset) =>
+      presetRepository.clonePresetToMyLibrary(preset),
+    onSuccess: invalidatePresets,
+  });
+
+  return {
+    savePreset,
+    saveCoachStarters,
+    deletePreset,
+    clonePreset,
+  };
+}
+
 export function useInProgressWorkout() {
   const activeUserId = useSyncSessionStore((s) => s.activeUserId);
   return useQuery({
@@ -100,11 +169,19 @@ export function useWorkoutMutations() {
     void qc.invalidateQueries({ queryKey: ['workout-active'] });
     void qc.invalidateQueries({ queryKey: ['workouts-recent'] });
     void qc.invalidateQueries({ queryKey: ['workouts-overload-history'] });
+    void qc.invalidateQueries({ queryKey: ['exercises'] });
+    void qc.invalidateQueries({ queryKey: ['exercises-map'] });
   };
 
   const startSession = useMutation({
     mutationFn: (params?: { name?: string; notes?: string }) =>
       workoutRepository.startSession(params),
+    onSuccess: invalidateAll,
+  });
+
+  const startFromPreset = useMutation({
+    mutationFn: (preset: WorkoutPreset) =>
+      workoutRepository.startSessionFromPreset(preset),
     onSuccess: invalidateAll,
   });
 
@@ -162,6 +239,7 @@ export function useWorkoutMutations() {
 
   return {
     startSession,
+    startFromPreset,
     updateSessionMeta,
     addSet,
     updateSet,

@@ -207,6 +207,7 @@ class OfflineSyncEngine {
       [
         localDb.profiles,
         localDb.exercises,
+        localDb.workout_presets,
         localDb.workout_sessions,
         localDb.workout_sets,
         localDb.food_items,
@@ -219,6 +220,9 @@ class OfflineSyncEngine {
         }
         for (const row of applied.exercises) {
           await localDb.exercises.put({ ...row, _syncState: 'synced' });
+        }
+        for (const row of applied.workout_presets ?? []) {
+          await localDb.workout_presets.put({ ...row, _syncState: 'synced' });
         }
         for (const row of applied.workout_sessions) {
           await localDb.workout_sessions.put({ ...row, _syncState: 'synced' });
@@ -278,6 +282,7 @@ class OfflineSyncEngine {
       [
         localDb.profiles,
         localDb.exercises,
+        localDb.workout_presets,
         localDb.workout_sessions,
         localDb.workout_sets,
         localDb.food_items,
@@ -321,6 +326,11 @@ class OfflineSyncEngine {
         for (const row of changes.exercises) {
           if (await checkGuard('exercises', row.id, row.updatedAt)) {
             await localDb.exercises.put({ ...row, _syncState: 'synced' });
+          }
+        }
+        for (const row of changes.workout_presets ?? []) {
+          if (await checkGuard('workout_presets', row.id, row.updatedAt)) {
+            await localDb.workout_presets.put({ ...row, _syncState: 'synced' });
           }
         }
         for (const row of changes.food_items) {

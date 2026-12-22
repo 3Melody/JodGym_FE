@@ -6,13 +6,26 @@ export interface AppReleaseEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '1.0.1';
+export const APP_VERSION = '1.1.0';
 
 /**
  * Ordered newest-first (`APP_RELEASES[0]` must always match `APP_VERSION` and `package.json`).
  * Written in friendly, jargon-free consumer Thai for the in-app What's New dialog.
  */
 export const APP_RELEASES: readonly AppReleaseEntry[] = [
+  {
+    version: '1.1.0',
+    dateLabel: '22 ธ.ค. 2026',
+    title: 'โค้ชวางแผนหุ่นส่วนตัว & ตารางซ้อมประจำแชร์ได้',
+    summary:
+      'เลือกทรงหุ่นที่อยากปั้นพร้อมคำนวณแคลอรี่รายวัน และบันทึกตารางซ้อมประจำไว้ใช้ซ้ำตลอดเดือนหรือแชร์ให้เพื่อน',
+    highlights: [
+      'โค้ชส่วนตัวตอนเริ่มต้น แยกชายและหญิงพร้อมภาพหุ่นเป้าหมาย (เช่น V-Taper ไหล่กว้าง, ลีนชัด, นาฬิกาทรายปั้นก้น, ร่อง 11 กระชับ)',
+      'คำนวณแคลอรี่ โปรตีน คาร์บ ไขมัน และปริมาณน้ำดื่มต่อวันจากข้อมูลร่างกายจริง พร้อมไกด์การฝึกเฉพาะทรงหุ่น',
+      'บันทึกตารางซ้อมประจำไว้กดซ้ำได้ตลอดทั้งเดือน พร้อมดึงน้ำหนักครั้งล่าสุดมาตั้งรอให้พัฒนาต่อทุกสัปดาห์',
+      'เปิดแชร์ตารางซ้อมเป็นสาธารณะ และเข้าหน้าสำรวจตารางซ้อมของคนอื่นเพื่อเก็บเข้าคลังหรือเริ่มซ้อมตามได้ทันที',
+    ],
+  },
   {
     version: '1.0.1',
     dateLabel: '22 ธ.ค. 2026',

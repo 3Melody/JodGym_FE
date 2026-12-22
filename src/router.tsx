@@ -6,8 +6,10 @@ import {
 } from '@tanstack/react-router';
 import { AppShell } from '@/components/layout/AppShell';
 import { AuthScreen } from '@/features/auth/components/AuthScreen';
+import { CoachOnboardingScreen } from '@/features/coach/components/CoachOnboardingScreen';
 import { NutritionScreen } from '@/features/nutrition/components/NutritionScreen';
 import { SettingsScreen } from '@/features/settings/components/SettingsScreen';
+import { PresetsExplorerScreen } from '@/features/workout/components/PresetsExplorerScreen';
 import { WorkoutScreen } from '@/features/workout/components/WorkoutScreen';
 
 const rootRoute = createRootRoute({
@@ -18,6 +20,18 @@ const indexWorkoutRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
   component: WorkoutScreen,
+});
+
+const coachRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/coach',
+  component: CoachOnboardingScreen,
+});
+
+const presetsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/presets',
+  component: PresetsExplorerScreen,
 });
 
 const nutritionRoute = createRoute({
@@ -49,6 +63,8 @@ const loginRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   indexWorkoutRoute,
+  coachRoute,
+  presetsRoute,
   nutritionRoute,
   analyticsRoute,
   settingsRoute,

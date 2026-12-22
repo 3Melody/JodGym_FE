@@ -5,7 +5,6 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input, Label } from '@/components/ui/input';
-import type { GoalType } from '@/domain';
 import { authApi } from '@/infrastructure/api/auth.api';
 import { useSyncSessionStore } from '@/infrastructure/sync/sync-store';
 
@@ -17,7 +16,6 @@ export function AuthScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
-  const [goalType, setGoalType] = useState<GoalType>('maintain');
   const [busy, setBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -53,15 +51,16 @@ export function AuthScreen() {
     try {
       if (mode === 'login') {
         await authApi.login({ email, password });
+        await navigate({ to: '/' });
       } else {
         await authApi.register({
           email,
           password,
           displayName: displayName.trim() || undefined,
-          goalType,
         });
+        // Immediately launch Personal Coach Onboarding after first-time signup!
+        await navigate({ to: '/coach' });
       }
-      await navigate({ to: '/' });
     } catch (err) {
       setErrorMsg(
         err instanceof Error
@@ -144,30 +143,8 @@ export function AuthScreen() {
                   />
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label>เป้าหมายหลัก</Label>
-                  <div className="grid grid-cols-3 gap-1 rounded-2xl bg-fill/[0.07] p-1">
-                    {(
-                      [
-                        { id: 'cut', label: 'ลดไขมัน' },
-                        { id: 'maintain', label: 'คงน้ำหนัก' },
-                        { id: 'bulk', label: 'เพิ่มกล้าม' },
-                      ] as const
-                    ).map((g) => (
-                      <button
-                        key={g.id}
-                        type="button"
-                        onClick={() => setGoalType(g.id)}
-                        className={`min-h-[38px] rounded-xl text-xs font-semibold transition-colors ${
-                          goalType === g.id
-                            ? 'bg-primary text-primary-foreground'
-                            : 'text-muted-foreground'
-                        }`}
-                      >
-                        {g.label}
-                      </button>
-                    ))}
-                  </div>
+                <div className="rounded-2xl bg-brand/10 px-3.5 py-2.5 text-xs text-foreground/85">
+                  หลังสร้างบัญชี โค้ชส่วนตัวจะช่วยคำนวณแคลอรี่ แนะนำทรงหุ่น และจัดตารางซ้อมเริ่มต้นให้ทันที
                 </div>
               </>
             )}

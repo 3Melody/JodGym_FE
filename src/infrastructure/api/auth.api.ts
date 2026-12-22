@@ -116,6 +116,7 @@ export const authApi = {
       [
         localDb.profiles,
         localDb.exercises,
+        localDb.workout_presets,
         localDb.workout_sessions,
         localDb.workout_sets,
         localDb.food_items,
@@ -127,6 +128,7 @@ export const authApi = {
         await Promise.all([
           localDb.profiles.clear(),
           localDb.exercises.clear(),
+          localDb.workout_presets.clear(),
           localDb.workout_sessions.clear(),
           localDb.workout_sets.clear(),
           localDb.food_items.clear(),

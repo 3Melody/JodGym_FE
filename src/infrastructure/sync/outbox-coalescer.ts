@@ -5,6 +5,7 @@ import type {
   Profile,
   SyncEntityTable,
   SyncPushPayload,
+  WorkoutPreset,
   WorkoutSession,
   WorkoutSet,
 } from '@/domain';
@@ -51,6 +52,7 @@ export function buildSyncPushPayload(
   const payload: SyncPushPayload = {
     profiles: [],
     exercises: [],
+    workout_presets: [],
     workout_sessions: [],
     workout_sets: [],
     food_items: [],
@@ -67,6 +69,9 @@ export function buildSyncPushPayload(
         break;
       case 'exercises':
         payload.exercises.push(clean as unknown as Exercise);
+        break;
+      case 'workout_presets':
+        payload.workout_presets.push(clean as unknown as WorkoutPreset);
         break;
       case 'workout_sessions':
         payload.workout_sessions.push(clean as unknown as WorkoutSession);

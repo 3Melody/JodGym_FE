@@ -1,12 +1,18 @@
+import { Link } from '@tanstack/react-router';
 import {
   ArrowDownToLine,
+  BookmarkPlus,
   CheckCircle2,
   ChevronRight,
   Clock,
+  Compass,
   Dumbbell,
   Footprints,
+  Globe2,
+  Pencil,
   Play,
   Plus,
+  Sparkles,
   Timer,
   Trash2,
 } from 'lucide-react';
@@ -17,20 +23,26 @@ import { Input } from '@/components/ui/input';
 import {
   type Exercise,
   fromCanonicalKg,
+  getArchetypeMeta,
   summarizeExerciseWorkingSets,
+  type WorkoutPreset,
+  type WorkoutPresetItem,
   type WorkoutSet,
 } from '@/domain';
 import {
   useActiveProfile,
   useExerciseMap,
   useInProgressWorkout,
+  useMyPresets,
   useOverloadHistory,
+  usePresetMutations,
   useRecentWorkouts,
   useWorkoutMutations,
 } from '../hooks/useWorkoutQueries';
 import { useActiveWorkoutStore } from '../store/active-workout.store';
 import { ExercisePickerDialog } from './ExercisePickerDialog';
 import { ExerciseSetCard } from './ExerciseSetCard';
+import { PresetBuilderDialog } from './PresetBuilderDialog';
 
 const ROUTINES = [
   { name: 'Push', label: 'Push', icon: Dumbbell },
@@ -67,12 +79,14 @@ function friendlyName(name: string | null | undefined): string {
 export function WorkoutScreen() {
   const { data: profile } = useActiveProfile();
   const { data: activeWorkout, isLoading } = useInProgressWorkout();
+  const { data: myPresets = [] } = useMyPresets();
   const { data: recentWorkouts = [] } = useRecentWorkouts(30);
   const { data: overloadHistory = [] } = useOverloadHistory();
   const { data: exerciseMap = new Map<string, Exercise>() } = useExerciseMap();
 
   const {
     startSession,
+    startFromPreset,
     updateSessionMeta,
     addSet,
     updateSet,
@@ -80,11 +94,18 @@ export function WorkoutScreen() {
     completeSession,
     discardSession,
   } = useWorkoutMutations();
+  const { deletePreset } = usePresetMutations();
 
   const { restTimer, triggerRestTimer, skipActiveRestTimer } =
     useActiveWorkoutStore();
 
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [presetBuilderOpen, setPresetBuilderOpen] = useState(false);
+  const [editingPreset, setEditingPreset] = useState<WorkoutPreset | null>(null);
+  const [activeSeedPreset, setActiveSeedPreset] = useState<{
+    title: string;
+    items: WorkoutPresetItem[];
+  } | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
@@ -97,6 +118,7 @@ export function WorkoutScreen() {
   const unitSystem = profile?.unitSystem ?? 'metric';
   const unitLabel = unitSystem === 'imperial' ? 'lbs' : 'kg';
   const defaultRestSeconds = profile?.defaultRestSeconds ?? 90;
+  const activeArchetype = getArchetypeMeta(profile?.physiqueGoal);
 
   const groupedExercises = useMemo(() => {
     if (!activeWorkout) return [];
@@ -154,6 +176,34 @@ export function WorkoutScreen() {
       sets: recent.reduce((sum, s) => sum + s.workingSets, 0),
     };
   }, [completedSessions]);
+
+  function openSaveCurrentSessionAsPreset() {
+    if (!activeWorkout || groupedExercises.length === 0) return;
+    const items: WorkoutPresetItem[] = groupedExercises.map(({ exercise, sets }) => {
+      const workingCount = Math.max(
+        1,
+        sets.filter((s) => s.setType !== 'warmup').length || sets.length,
+      );
+      const sampleReps = sets[0]?.reps || 10;
+      return {
+        exerciseId: exercise.id,
+        exerciseName: exercise.name,
+        exerciseNameTh: exercise.nameTh ?? null,
+        muscleGroup: exercise.muscleGroup,
+        equipmentType: exercise.equipmentType,
+        targetSets: workingCount,
+        targetRepsLabel: `${Math.max(6, sampleReps - 2)}-${sampleReps + 2}`,
+        defaultReps: sampleReps,
+        restSeconds: defaultRestSeconds,
+      };
+    });
+    setEditingPreset(null);
+    setActiveSeedPreset({
+      title: activeWorkout.session.name,
+      items,
+    });
+    setPresetBuilderOpen(true);
+  }
 
   if (isLoading) {
     return (
@@ -266,15 +316,24 @@ export function WorkoutScreen() {
               />
             ))}
 
-            <Button
-              type="button"
-              variant="outline"
-              className="w-full"
-              onClick={() => setPickerOpen(true)}
-            >
-              <Plus className="h-4 w-4" />
-              เพิ่มท่า
-            </Button>
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setPickerOpen(true)}
+              >
+                <Plus className="h-4 w-4" />
+                เพิ่มท่า
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={openSaveCurrentSessionAsPreset}
+              >
+                <BookmarkPlus className="h-4 w-4" />
+                บันทึกเป็นตารางประจำ
+              </Button>
+            </div>
           </div>
         )}
 
@@ -326,6 +385,13 @@ export function WorkoutScreen() {
             addSet.mutate({ sessionId: session.id, exercise });
           }}
         />
+
+        <PresetBuilderDialog
+          open={presetBuilderOpen}
+          onOpenChange={setPresetBuilderOpen}
+          initialPreset={editingPreset}
+          seedFromActiveSession={activeSeedPreset}
+        />
       </div>
     );
   }
@@ -338,7 +404,7 @@ export function WorkoutScreen() {
   });
 
   return (
-    <div className="space-y-5">
+    <div className="min-w-0 space-y-5">
       <div>
         <p className="text-sm text-muted-foreground">{greetingForNow()}</p>
         <h2 className="text-2xl font-bold tracking-tight">
@@ -379,19 +445,194 @@ export function WorkoutScreen() {
         </div>
       </div>
 
-      {/* Routine shortcuts */}
-      <div className="glass grid grid-cols-4 divide-x divide-fill/10 overflow-hidden rounded-3xl">
-        {ROUTINES.map(({ name, label, icon: Icon }) => (
-          <button
-            key={name}
-            type="button"
-            onClick={() => startSession.mutate({ name })}
-            className="flex min-h-[84px] flex-col items-center justify-center gap-2 text-sm font-medium active:bg-fill/10"
-          >
-            <Icon className="h-5 w-5 text-muted-foreground" />
-            {label}
-          </button>
-        ))}
+      {/* Personal Coach Banner / Active Blueprint Pill */}
+      {activeArchetype && profile?.onboardingCompleted ? (
+        <Link
+          to="/coach"
+          className="glass flex min-h-[72px] items-center gap-3.5 rounded-3xl p-3.5 transition-opacity active:opacity-75"
+        >
+          <img
+            src={activeArchetype.imageUrl}
+            alt={activeArchetype.title}
+            className="h-12 w-12 shrink-0 rounded-2xl object-cover object-top"
+          />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-bold">{activeArchetype.title}</p>
+            <p className="truncate text-xs tabular-nums text-muted-foreground">
+              เป้าต่อวัน {profile.targetKcal.toLocaleString('en-US')} kcal · โปรตีน{' '}
+              {profile.targetProteinG}g
+            </p>
+          </div>
+          <span className="shrink-0 rounded-full bg-brand/15 px-2.5 py-1 text-[11px] font-bold text-brand">
+            ดูไกด์โค้ช
+          </span>
+        </Link>
+      ) : (
+        <Link
+          to="/coach"
+          className="glass flex min-h-[82px] items-center gap-3.5 rounded-3xl p-4 transition-opacity active:opacity-75"
+        >
+          <div className="flex -space-x-2 shrink-0">
+            <img
+              src="/images/physiques/v_taper.jpg"
+              alt="V-Taper"
+              className="h-12 w-12 rounded-2xl object-cover object-top ring-2 ring-background"
+            />
+            <img
+              src="/images/physiques/hourglass_glutes.jpg"
+              alt="Hourglass"
+              className="h-12 w-12 rounded-2xl object-cover object-top ring-2 ring-background"
+            />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="flex items-center gap-1.5 text-sm font-bold">
+              <Sparkles className="h-4 w-4 shrink-0 text-brand" />
+              <span className="truncate">ให้โค้ชช่วยวางแผนหุ่น & แคลอรี่</span>
+            </p>
+            <p className="line-clamp-2 text-xs text-muted-foreground">
+              เลือกหุ่นที่ต้องการ คำนวณปริมาณอาหาร และรับตารางซ้อมประจำเดือนทันที
+            </p>
+          </div>
+          <ChevronRight className="h-5 w-5 shrink-0 text-muted-foreground/60" />
+        </Link>
+      )}
+
+      {/* Monthly Reusable Presets Section */}
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between px-1">
+          <h3 className="text-sm font-semibold text-muted-foreground">
+            ตารางซ้อมประจำของฉัน
+          </h3>
+          <div className="flex items-center gap-3">
+            <Link
+              to="/presets"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground"
+            >
+              <Compass className="h-3.5 w-3.5" />
+              ดูตารางคนอื่น
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                setEditingPreset(null);
+                setActiveSeedPreset(null);
+                setPresetBuilderOpen(true);
+              }}
+              className="text-xs font-bold text-brand"
+            >
+              + สร้างตาราง
+            </button>
+          </div>
+        </div>
+
+        {myPresets.length === 0 ? (
+          <div className="glass space-y-3 rounded-3xl p-5 text-center">
+            <p className="text-sm text-muted-foreground">
+              บันทึกเซตท่าที่เล่นประจำไว้กดซ้อมซ้ำได้ตลอดทั้งเดือน ไม่ต้องจัดท่าใหม่ทุกครั้ง
+            </p>
+            <div className="flex gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="flex-1"
+                onClick={() => {
+                  setEditingPreset(null);
+                  setActiveSeedPreset(null);
+                  setPresetBuilderOpen(true);
+                }}
+              >
+                <Plus className="h-4 w-4" />
+                สร้างตารางของฉัน
+              </Button>
+              <Link
+                to="/presets"
+                className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-full bg-primary px-4 text-xs font-semibold text-primary-foreground"
+              >
+                <Compass className="h-3.5 w-3.5" />
+                ดูตารางคนอื่น
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <div className="glass divide-y divide-fill/5 rounded-3xl px-4">
+            {myPresets.map((preset) => {
+              const totalSets = preset.items.reduce((s, i) => s + i.targetSets, 0);
+              return (
+                <div
+                  key={preset.id}
+                  className="flex min-h-[72px] items-center gap-2.5 py-3"
+                >
+                  <button
+                    type="button"
+                    onClick={() => startFromPreset.mutate(preset)}
+                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                  >
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand/15 text-brand">
+                      <Play className="h-4 w-4 fill-current" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <p className="truncate font-semibold">{preset.title}</p>
+                        {preset.isPublic && (
+                          <Globe2
+                            aria-label="แชร์สาธารณะแล้ว"
+                            className="h-3.5 w-3.5 shrink-0 text-brand"
+                          />
+                        )}
+                      </div>
+                      <p className="truncate text-xs tabular-nums text-muted-foreground">
+                        {preset.items.length} ท่า · {totalSets} เซต
+                        {preset.isPublic ? ' · สาธารณะ' : ''}
+                      </p>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    aria-label="แก้ไขตาราง"
+                    onClick={() => {
+                      setEditingPreset(preset);
+                      setActiveSeedPreset(null);
+                      setPresetBuilderOpen(true);
+                    }}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-fill/10 hover:text-foreground"
+                  >
+                    <Pencil className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="ลบตาราง"
+                    onClick={() => deletePreset.mutate(preset.id)}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-rose-500/10 hover:text-rose-500"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Quick blank routine shortcuts */}
+      <div className="space-y-2">
+        <h3 className="px-1 text-sm font-semibold text-muted-foreground">
+          เริ่มเซสชันด่วน
+        </h3>
+        <div className="glass grid grid-cols-4 divide-x divide-fill/10 overflow-hidden rounded-3xl">
+          {ROUTINES.map(({ name, label, icon: Icon }) => (
+            <button
+              key={name}
+              type="button"
+              onClick={() => startSession.mutate({ name })}
+              className="flex min-h-[80px] flex-col items-center justify-center gap-2 text-sm font-medium active:bg-fill/10"
+            >
+              <Icon className="h-5 w-5 text-muted-foreground" />
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* History */}
@@ -400,7 +641,7 @@ export function WorkoutScreen() {
 
         {completedSessions.length === 0 ? (
           <div className="glass rounded-3xl px-5 py-8 text-center text-sm text-muted-foreground">
-            ยังไม่มีประวัติ กด “เริ่มซ้อม” เพื่อจดครั้งแรกได้เลย
+            ยังไม่มีประวัติ กด “เริ่มซ้อม” หรือเลือกตารางซ้อมประจำด้านบนได้เลย
           </div>
         ) : (
           <div className="glass divide-y divide-fill/5 rounded-3xl px-4">
@@ -452,6 +693,13 @@ export function WorkoutScreen() {
           </button>
         </div>
       )}
+
+      <PresetBuilderDialog
+        open={presetBuilderOpen}
+        onOpenChange={setPresetBuilderOpen}
+        initialPreset={editingPreset}
+        seedFromActiveSession={activeSeedPreset}
+      />
     </div>
   );
 }
