@@ -6,13 +6,23 @@ export interface AppReleaseEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.0.1';
 
 /**
  * Ordered newest-first (`APP_RELEASES[0]` must always match `APP_VERSION` and `package.json`).
  * Written in friendly, jargon-free consumer Thai for the in-app What's New dialog.
  */
 export const APP_RELEASES: readonly AppReleaseEntry[] = [
+  {
+    version: '1.0.1',
+    dateLabel: '22 ธ.ค. 2026',
+    title: 'พร้อมใช้งานออนไลน์บนมือถือทุกที่',
+    summary: 'ปรับปรุงการเปิดแอปผ่านเว็บจริงให้เข้าถึงทุกหน้าได้ทันทีและเพิ่มลงหน้าจอโฮมได้ลื่นไหล',
+    highlights: [
+      'รองรับการเปิดลิงก์ตรงไปยังหน้าโภชนาการ สถิติ และตั้งค่าได้ทันทีโดยไม่สะดุด',
+      'ปรับปรุงการเชื่อมต่อระบบสำรองข้อมูลออนไลน์ให้พร้อมใช้งานบนมือถือ',
+    ],
+  },
   {
     version: '1.0.0',
     dateLabel: '21 ธ.ค. 2026',
