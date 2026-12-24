@@ -6,13 +6,26 @@ export interface AppReleaseEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '1.1.0';
+export const APP_VERSION = '1.2.0';
 
 /**
  * Ordered newest-first (`APP_RELEASES[0]` must always match `APP_VERSION` and `package.json`).
  * Written in friendly, jargon-free consumer Thai for the in-app What's New dialog.
  */
 export const APP_RELEASES: readonly AppReleaseEntry[] = [
+  {
+    version: '1.2.0',
+    dateLabel: '24 ธ.ค. 2026',
+    title: 'รองรับซ้อมที่บ้าน/ที่ยิม & รูปหุ่นคมชัดกว่าเดิม',
+    summary:
+      'เลือกได้แล้วว่าออกกำลังกายที่บ้านหรือที่ยิม พร้อมเลือกอุปกรณ์ที่มีอยู่จริง และปรับรูปหุ่นเป้าหมายให้เห็นสัดส่วนชัดเจนเต็มตา',
+    highlights: [
+      'เพิ่มตัวเลือกสถานที่ซ้อม "ที่ยิม" หรือ "ที่บ้าน" พร้อมเลือกอุปกรณ์ที่มี (ดัมเบล, ยางยืด, บาร์โหน, บาร์เบล, ม้านั่ง) หรือ "ไม่มีอุปกรณ์เลย (มือเปล่า)"',
+      'เพิ่มท่าออกกำลังกายสำหรับซ้อมที่บ้านอีก 18 ท่า และจัดตารางเริ่มต้นเฉพาะอุปกรณ์ที่คุณมีจริง',
+      'ปรับภาพตัวอย่างหุ่นเป้าหมายทั้งชายและหญิงใหม่ทั้งหมด พร้อมขยายการ์ดให้ใหญ่เห็นกล้ามเนื้อและสัดส่วนชัดเจนยิ่งขึ้น',
+      'เพิ่มตัวกรอง "ที่บ้าน (มือเปล่า)", "ที่บ้าน (มีอุปกรณ์)" และ "ที่ยิม" ในหน้าสำรวจตารางซ้อม',
+    ],
+  },
   {
     version: '1.1.0',
     dateLabel: '22 ธ.ค. 2026',

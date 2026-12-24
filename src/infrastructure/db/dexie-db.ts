@@ -159,6 +159,8 @@ export async function ensureLocalBootstrap(
       heightCm: existingProfile.heightCm ?? null,
       trainingDaysPerWeek: existingProfile.trainingDaysPerWeek ?? null,
       physiqueGoal: existingProfile.physiqueGoal ?? null,
+      trainingLocation: existingProfile.trainingLocation ?? 'gym',
+      homeEquipment: existingProfile.homeEquipment ?? [],
       onboardingCompleted: existingProfile.onboardingCompleted ?? false,
     };
   }
@@ -181,6 +183,8 @@ export async function ensureLocalBootstrap(
     heightCm: null,
     trainingDaysPerWeek: null,
     physiqueGoal: null,
+    trainingLocation: 'gym',
+    homeEquipment: [],
     onboardingCompleted: false,
     createdAt: nowIso,
     updatedAt: nowIso,
@@ -250,6 +254,8 @@ export async function adoptGuestDataForUser(
             heightCm: serverProfile.heightCm ?? null,
             trainingDaysPerWeek: serverProfile.trainingDaysPerWeek ?? null,
             physiqueGoal: serverProfile.physiqueGoal ?? null,
+            trainingLocation: serverProfile.trainingLocation ?? 'gym',
+            homeEquipment: serverProfile.homeEquipment ?? [],
             onboardingCompleted: serverProfile.onboardingCompleted ?? false,
             _syncState: 'synced',
           });

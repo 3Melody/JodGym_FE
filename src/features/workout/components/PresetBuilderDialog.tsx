@@ -13,6 +13,7 @@ import type {
   Exercise,
   PresetFocusTag,
   PresetGenderTarget,
+  PresetLocationTarget,
   WorkoutPreset,
   WorkoutPresetItem,
 } from '@/domain';
@@ -56,6 +57,7 @@ export function PresetBuilderDialog({
   const [description, setDescription] = useState('');
   const [focusTag, setFocusTag] = useState<PresetFocusTag>('general');
   const [genderTarget, setGenderTarget] = useState<PresetGenderTarget>('all');
+  const [locationTarget, setLocationTarget] = useState<PresetLocationTarget>('all');
   const [isPublic, setIsPublic] = useState(false);
   const [items, setItems] = useState<WorkoutPresetItem[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -69,6 +71,7 @@ export function PresetBuilderDialog({
       setDescription(initialPreset.description ?? '');
       setFocusTag(initialPreset.focusTag);
       setGenderTarget(initialPreset.genderTarget);
+      setLocationTarget(initialPreset.locationTarget ?? 'all');
       setIsPublic(initialPreset.isPublic);
       setItems(initialPreset.items);
     } else if (seedFromActiveSession) {
@@ -76,6 +79,7 @@ export function PresetBuilderDialog({
       setDescription('ตารางซ้อมประจำเดือนของฉัน');
       setFocusTag('general');
       setGenderTarget('all');
+      setLocationTarget('all');
       setIsPublic(false);
       setItems(seedFromActiveSession.items);
     } else {
@@ -83,6 +87,7 @@ export function PresetBuilderDialog({
       setDescription('');
       setFocusTag('general');
       setGenderTarget('all');
+      setLocationTarget('all');
       setIsPublic(false);
       setItems([]);
     }
@@ -142,6 +147,7 @@ export function PresetBuilderDialog({
         description: description.trim() || null,
         focusTag,
         genderTarget,
+        locationTarget,
         isPublic,
         items,
       });
@@ -214,6 +220,23 @@ export function PresetBuilderDialog({
                   <option value="female">ผู้หญิง</option>
                 </select>
               </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="presetLocation">สถานที่ / อุปกรณ์</Label>
+              <select
+                id="presetLocation"
+                value={locationTarget}
+                onChange={(e) =>
+                  setLocationTarget(e.target.value as PresetLocationTarget)
+                }
+                className="flex h-11 w-full rounded-2xl bg-fill/[0.07] px-3 text-xs font-semibold focus:outline-none"
+              >
+                <option value="all">ซ้อมได้ทุกที่</option>
+                <option value="gym">ที่ยิม (อุปกรณ์ครบ)</option>
+                <option value="home_bodyweight">ที่บ้าน (มือเปล่า ไม่ใช้อุปกรณ์)</option>
+                <option value="home_equipped">ที่บ้าน (มีดัมเบล / ยางยืด / บาร์โหน)</option>
+              </select>
             </div>
 
             {/* Public / Global Share Switch */}

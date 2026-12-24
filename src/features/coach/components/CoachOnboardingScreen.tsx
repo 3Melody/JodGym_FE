@@ -1,11 +1,13 @@
 import { useNavigate } from '@tanstack/react-router';
 import {
+  Building2,
   Check,
   ChevronLeft,
   ChevronRight,
   Droplets,
   Dumbbell,
   Flame,
+  Home,
   Sparkles,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
@@ -16,7 +18,10 @@ import {
   calculateCoachBlueprint,
   type Gender,
   getArchetypesByGender,
+  HOME_EQUIPMENT_OPTIONS,
+  type HomeEquipmentItem,
   type PhysiqueGoal,
+  type TrainingLocation,
 } from '@/domain';
 import {
   useActiveProfile,
@@ -39,6 +44,8 @@ export function CoachOnboardingScreen() {
   const [heightCm, setHeightCm] = useState('172');
   const [bodyweightKg, setBodyweightKg] = useState('68');
   const [trainingDays, setTrainingDays] = useState<number>(4);
+  const [trainingLocation, setTrainingLocation] = useState<TrainingLocation>('gym');
+  const [homeEquipment, setHomeEquipment] = useState<HomeEquipmentItem[]>([]);
   const [physiqueGoal, setPhysiqueGoal] = useState<PhysiqueGoal>('v_taper');
   const [adoptStarterPresets, setAdoptStarterPresets] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -49,21 +56,18 @@ export function CoachOnboardingScreen() {
     if (cleanName && cleanName !== 'นักเพาะกาย') {
       setDisplayName(cleanName);
     }
-    if (profile.gender) {
-      setGender(profile.gender);
-    }
+    if (profile.gender) setGender(profile.gender);
     if (profile.age) setAge(String(profile.age));
     if (profile.heightCm) setHeightCm(String(profile.heightCm));
     if (profile.bodyweightKg) setBodyweightKg(String(profile.bodyweightKg));
     if (profile.trainingDaysPerWeek) setTrainingDays(profile.trainingDaysPerWeek);
-    if (profile.physiqueGoal) {
-      setPhysiqueGoal(profile.physiqueGoal);
-    }
+    if (profile.trainingLocation) setTrainingLocation(profile.trainingLocation);
+    if (profile.homeEquipment) setHomeEquipment(profile.homeEquipment);
+    if (profile.physiqueGoal) setPhysiqueGoal(profile.physiqueGoal);
   }, [profile]);
 
   const genderArchetypes = useMemo(() => getArchetypesByGender(gender), [gender]);
 
-  // Keep selected archetype aligned when switching Male <-> Female
   useEffect(() => {
     if (!genderArchetypes.some((a) => a.id === physiqueGoal)) {
       const first = genderArchetypes[0];
@@ -80,8 +84,19 @@ export function CoachOnboardingScreen() {
         bodyweightKg: Number(bodyweightKg) || (gender === 'male' ? 68 : 54),
         trainingDaysPerWeek: trainingDays,
         physiqueGoal,
+        trainingLocation,
+        homeEquipment,
       }),
-    [gender, age, heightCm, bodyweightKg, trainingDays, physiqueGoal],
+    [
+      gender,
+      age,
+      heightCm,
+      bodyweightKg,
+      trainingDays,
+      physiqueGoal,
+      trainingLocation,
+      homeEquipment,
+    ],
   );
 
   function handleSelectGender(nextGender: Gender) {
@@ -93,6 +108,12 @@ export function CoachOnboardingScreen() {
       setHeightCm('172');
       setBodyweightKg('68');
     }
+  }
+
+  function toggleEquipment(id: HomeEquipmentItem) {
+    setHomeEquipment((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id],
+    );
   }
 
   async function handleFinishCoachSetup() {
@@ -117,6 +138,8 @@ export function CoachOnboardingScreen() {
         heightCm: safeHeight,
         trainingDaysPerWeek: trainingDays,
         physiqueGoal: blueprint.archetype.id,
+        trainingLocation,
+        homeEquipment: trainingLocation === 'home' ? homeEquipment : [],
         onboardingCompleted: true,
       });
 
@@ -155,7 +178,7 @@ export function CoachOnboardingScreen() {
           </p>
           <h2 className="truncate text-lg font-bold tracking-tight">
             {step === 1
-              ? 'ข้อมูลร่างกายของคุณ'
+              ? 'ร่างกายและสถานที่ซ้อม'
               : step === 2
                 ? 'เลือกทรงหุ่นที่ต้องการ'
                 : 'แผนโภชนาการและตารางฝึก'}
@@ -171,7 +194,7 @@ export function CoachOnboardingScreen() {
         </button>
       </div>
 
-      {/* Progress dots */}
+      {/* Progress bar */}
       <div className="grid grid-cols-3 gap-1.5">
         {[1, 2, 3].map((idx) => (
           <div
@@ -183,18 +206,18 @@ export function CoachOnboardingScreen() {
         ))}
       </div>
 
-      {/* STEP 1: Gender & Body Metrics */}
+      {/* STEP 1: Gender, Body Metrics, Location & Home Equipment */}
       {step === 1 && (
         <div className="space-y-4">
           <Card>
             <CardContent className="space-y-4 p-5">
               <div className="space-y-2">
-                <Label>เพศสรีระ (เพื่อคำนวณการเผาผลาญและทรงหุ่น)</Label>
+                <Label>เพศสรีระ</Label>
                 <div className="grid grid-cols-2 gap-2">
                   {(
                     [
-                      { id: 'male', label: 'ผู้ชาย', sub: 'เน้น V-Taper · ลีน · กล้ามชัด' },
-                      { id: 'female', label: 'ผู้หญิง', sub: 'เน้นเอวคอดปั้นก้น · ร่อง 11 · ฟิต' },
+                      { id: 'male', label: 'ผู้ชาย', sub: 'V-Taper · ลีน · กล้ามชัด' },
+                      { id: 'female', label: 'ผู้หญิง', sub: 'ปั้นก้นเอวคอด · ร่อง 11 · ฟิต' },
                     ] as const
                   ).map((item) => {
                     const active = gender === item.id;
@@ -203,7 +226,7 @@ export function CoachOnboardingScreen() {
                         key={item.id}
                         type="button"
                         onClick={() => handleSelectGender(item.id)}
-                        className={`flex min-h-[76px] flex-col items-start justify-center rounded-2xl p-3.5 text-left transition-all ${
+                        className={`flex min-h-[72px] flex-col items-start justify-center rounded-2xl p-3.5 text-left transition-all ${
                           active
                             ? 'bg-primary text-primary-foreground shadow-md'
                             : 'bg-fill/[0.06] text-foreground'
@@ -274,14 +297,14 @@ export function CoachOnboardingScreen() {
               </div>
 
               <div className="space-y-2">
-                <Label>ตั้งใจเข้ายิมสัปดาห์ละกี่วัน?</Label>
+                <Label>ตั้งใจซ้อมสัปดาห์ละกี่วัน?</Label>
                 <div className="grid grid-cols-5 gap-1.5">
                   {TRAINING_DAYS.map((d) => (
                     <button
                       key={d}
                       type="button"
                       onClick={() => setTrainingDays(d)}
-                      className={`min-h-[48px] rounded-2xl text-sm font-bold tabular-nums transition-colors ${
+                      className={`min-h-[46px] rounded-2xl text-sm font-bold tabular-nums transition-colors ${
                         trainingDays === d
                           ? 'bg-primary text-primary-foreground'
                           : 'bg-fill/[0.06] text-muted-foreground'
@@ -292,6 +315,135 @@ export function CoachOnboardingScreen() {
                   ))}
                 </div>
               </div>
+
+              {/* Training Location: Gym vs Home */}
+              <div className="space-y-2 pt-1">
+                <Label>ปกติออกกำลังกายที่ไหน?</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setTrainingLocation('gym')}
+                    className={`flex min-h-[78px] flex-col items-start justify-center gap-1 rounded-2xl p-3.5 text-left transition-all ${
+                      trainingLocation === 'gym'
+                        ? 'bg-primary text-primary-foreground shadow-md'
+                        : 'bg-fill/[0.06] text-foreground'
+                    }`}
+                  >
+                    <Building2 className="h-5 w-5" />
+                    <span className="text-sm font-bold">ที่ยิม</span>
+                    <span
+                      className={`text-[11px] ${
+                        trainingLocation === 'gym'
+                          ? 'text-primary-foreground/75'
+                          : 'text-muted-foreground'
+                      }`}
+                    >
+                      มีอุปกรณ์ครบทุกเครื่อง
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setTrainingLocation('home')}
+                    className={`flex min-h-[78px] flex-col items-start justify-center gap-1 rounded-2xl p-3.5 text-left transition-all ${
+                      trainingLocation === 'home'
+                        ? 'bg-primary text-primary-foreground shadow-md'
+                        : 'bg-fill/[0.06] text-foreground'
+                    }`}
+                  >
+                    <Home className="h-5 w-5" />
+                    <span className="text-sm font-bold">ที่บ้าน</span>
+                    <span
+                      className={`text-[11px] ${
+                        trainingLocation === 'home'
+                          ? 'text-primary-foreground/75'
+                          : 'text-muted-foreground'
+                      }`}
+                    >
+                      มือเปล่า หรือมีอุปกรณ์บางชิ้น
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Home Equipment Selector */}
+              {trainingLocation === 'home' && (
+                <div className="space-y-2 rounded-2xl bg-fill/[0.04] p-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label className="text-xs font-bold">ที่บ้านมีอุปกรณ์อะไรอยู่แล้วบ้าง?</Label>
+                    <span className="text-[11px] text-muted-foreground">
+                      เลือกได้หลายชิ้น
+                    </span>
+                  </div>
+
+                  {/* Quick "No Equipment" button */}
+                  <button
+                    type="button"
+                    onClick={() => setHomeEquipment([])}
+                    className={`flex min-h-[48px] w-full items-center justify-between rounded-2xl px-3.5 py-2.5 text-left transition-colors ${
+                      homeEquipment.length === 0
+                        ? 'bg-brand text-white'
+                        : 'bg-fill/[0.06] text-foreground'
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold">ไม่มีอุปกรณ์เลย (มือเปล่า)</p>
+                      <p
+                        className={`text-[11px] ${
+                          homeEquipment.length === 0
+                            ? 'text-white/80'
+                            : 'text-muted-foreground'
+                        }`}
+                      >
+                        จัดเฉพาะท่า Bodyweight ใช้น้ำหนักตัวล้วน
+                      </p>
+                    </div>
+                    {homeEquipment.length === 0 && (
+                      <Check className="h-4 w-4 shrink-0" />
+                    )}
+                  </button>
+
+                  <div className="space-y-1.5 pt-1">
+                    {HOME_EQUIPMENT_OPTIONS.map((opt) => {
+                      const active = homeEquipment.includes(opt.id);
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => toggleEquipment(opt.id)}
+                          className={`flex min-h-[46px] w-full items-center justify-between gap-2 rounded-2xl px-3.5 py-2 text-left transition-colors ${
+                            active
+                              ? 'bg-primary text-primary-foreground'
+                              : 'bg-fill/[0.06] text-foreground'
+                          }`}
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-bold">{opt.label}</p>
+                            <p
+                              className={`truncate text-[11px] ${
+                                active
+                                  ? 'text-primary-foreground/75'
+                                  : 'text-muted-foreground'
+                              }`}
+                            >
+                              {opt.subtitle}
+                            </p>
+                          </div>
+                          <span
+                            className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full ${
+                              active
+                                ? 'bg-brand text-white'
+                                : 'border border-muted-foreground/30'
+                            }`}
+                          >
+                            {active && <Check className="h-3 w-3" />}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </CardContent>
           </Card>
 
@@ -302,14 +454,18 @@ export function CoachOnboardingScreen() {
         </div>
       )}
 
-      {/* STEP 2: Target Physique Selection with Studio Photos */}
+      {/* STEP 2: Large, Crystal-Clear Physique Reference Cards */}
       {step === 2 && (
         <div className="space-y-4">
           <p className="px-1 text-sm text-muted-foreground">
-            เลือกทรงหุ่นที่คุณอยากปั้น ระบบจะปรับสัดส่วนแคลอรี่ โปรตีน และจัดตารางซ้อมประจำเดือนให้ตรงจุด
+            เลือกทรงหุ่นที่คุณอยากปั้น ระบบจะปรับสัดส่วนอาหารและจัดตาราง{' '}
+            <strong className="text-foreground">
+              {blueprint.locationSummaryLabel}
+            </strong>{' '}
+            ให้ตรงจุด
           </p>
 
-          <div className="space-y-3">
+          <div className="space-y-4">
             {genderArchetypes.map((arch) => {
               const selected = physiqueGoal === arch.id;
               return (
@@ -317,38 +473,36 @@ export function CoachOnboardingScreen() {
                   key={arch.id}
                   type="button"
                   onClick={() => setPhysiqueGoal(arch.id)}
-                  className={`glass flex w-full min-w-0 items-stretch gap-3.5 overflow-hidden rounded-3xl p-3 text-left transition-all ${
+                  className={`glass block w-full min-w-0 overflow-hidden rounded-3xl text-left transition-all ${
                     selected ? 'ring-2 ring-brand' : ''
                   }`}
                 >
-                  <div className="relative h-28 w-24 shrink-0 overflow-hidden rounded-2xl bg-fill/10">
+                  {/* Large bright studio portrait for crystal-clear muscle contours */}
+                  <div className="relative h-72 w-full overflow-hidden bg-zinc-200 dark:bg-zinc-800">
                     <img
                       src={arch.imageUrl}
                       alt={arch.title}
                       loading="eager"
                       className="h-full w-full object-cover object-top"
                     />
+                    <div className="absolute left-3.5 top-3.5">
+                      <span className="rounded-full bg-black/70 px-3 py-1 text-xs font-bold text-white backdrop-blur-sm">
+                        {arch.badgeLabel}
+                      </span>
+                    </div>
+                    {selected && (
+                      <div className="absolute right-3.5 top-3.5 flex h-8 w-8 items-center justify-center rounded-full bg-brand text-white shadow-lg">
+                        <Check className="h-4 w-4" />
+                      </div>
+                    )}
                   </div>
 
-                  <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5">
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="rounded-full bg-brand/15 px-2.5 py-0.5 text-[11px] font-bold text-brand">
-                          {arch.badgeLabel}
-                        </span>
-                        {selected && (
-                          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand text-white">
-                            <Check className="h-3.5 w-3.5" />
-                          </span>
-                        )}
-                      </div>
-                      <h3 className="text-base font-bold leading-snug">{arch.title}</h3>
-                      <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
-                        {arch.subtitle}
-                      </p>
-                    </div>
-
-                    <p className="truncate pt-1 text-[11px] font-semibold text-foreground/80">
+                  <div className="space-y-1.5 p-4">
+                    <h3 className="text-lg font-bold leading-snug">{arch.title}</h3>
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      {arch.subtitle}
+                    </p>
+                    <p className="pt-1 text-xs font-semibold text-brand">
                       โฟกัส: {arch.focusMusclesLabel}
                     </p>
                   </div>
@@ -358,7 +512,7 @@ export function CoachOnboardingScreen() {
           </div>
 
           <Button size="lg" className="w-full" onClick={() => setStep(3)}>
-            ดูแผนแคลอรี่และไกด์ของคุณ
+            ดูแผนแคลอรี่และตารางฝึกของคุณ
             <Sparkles className="h-4 w-4" />
           </Button>
         </div>
@@ -379,12 +533,14 @@ export function CoachOnboardingScreen() {
               <img
                 src={blueprint.archetype.imageUrl}
                 alt={blueprint.archetype.title}
-                className="h-16 w-16 shrink-0 rounded-2xl object-cover object-top ring-1 ring-white/15"
+                className="h-16 w-16 shrink-0 rounded-2xl object-cover object-top ring-1 ring-white/20"
               />
               <div className="min-w-0 flex-1">
-                <span className="inline-block rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-white">
-                  แผนเป้าหมายของคุณ
-                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="inline-block rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                    {blueprint.locationSummaryLabel}
+                  </span>
+                </div>
                 <h3 className="mt-1 truncate text-lg font-bold">
                   {blueprint.archetype.title}
                 </h3>
@@ -445,7 +601,7 @@ export function CoachOnboardingScreen() {
             <CardContent className="space-y-3 p-5">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-brand" />
-                <h4 className="font-bold">ไกด์จากโค้ชสำหรับหุ่นนี้</h4>
+                <h4 className="font-bold">ไกด์จากโค้ชสำหรับคุณ</h4>
               </div>
               <ul className="space-y-2.5 text-sm leading-relaxed text-muted-foreground">
                 {blueprint.systemGuideBullets.map((tip) => (
@@ -466,7 +622,7 @@ export function CoachOnboardingScreen() {
                   <div className="min-w-0">
                     <h4 className="font-bold">ตารางซ้อมประจำเดือนแนะนำ</h4>
                     <p className="text-xs text-muted-foreground">
-                      บันทึกไว้กดซ้อมซ้ำได้ทุกสัปดาห์ตลอดทั้งเดือน
+                      จัดเฉพาะท่าที่ตรงกับ {blueprint.locationSummaryLabel}
                     </p>
                   </div>
                   <button

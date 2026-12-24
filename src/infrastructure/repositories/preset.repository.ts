@@ -21,6 +21,7 @@ import { useSyncSessionStore } from '../sync/sync-store';
 export interface CommunityPresetFilters {
   focus?: string;
   gender?: 'male' | 'female' | 'all';
+  location?: 'all' | 'gym' | 'home_bodyweight' | 'home_equipped';
   q?: string;
 }
 
@@ -105,6 +106,7 @@ export const presetRepository = {
       description: parsed.description ?? null,
       focusTag: parsed.focusTag,
       genderTarget: parsed.genderTarget,
+      locationTarget: parsed.locationTarget,
       isPublic: parsed.isPublic,
       isSystemCoach: false,
       cloneCount: existing?.cloneCount ?? 0,
@@ -155,6 +157,7 @@ export const presetRepository = {
         description: tpl.description,
         focusTag: tpl.focusTag,
         genderTarget: tpl.genderTarget,
+        locationTarget: tpl.locationTarget,
         isPublic: false,
         items: tpl.items,
       });
@@ -203,6 +206,9 @@ export const presetRepository = {
         if (filter?.gender && filter.gender !== 'all') {
           params.set('gender', filter.gender);
         }
+        if (filter?.location && filter.location !== 'all') {
+          params.set('location', filter.location);
+        }
         if (filter?.q?.trim()) params.set('q', filter.q.trim());
 
         const qs = params.toString();
@@ -242,6 +248,7 @@ export const presetRepository = {
 
     const focus = filter?.focus?.trim();
     const gender = filter?.gender;
+    const location = filter?.location;
     const q = filter?.q?.trim().toLowerCase();
 
     return sourceList.filter((item) => {
@@ -251,6 +258,14 @@ export const presetRepository = {
         gender !== 'all' &&
         item.genderTarget !== 'all' &&
         item.genderTarget !== gender
+      ) {
+        return false;
+      }
+      if (
+        location &&
+        location !== 'all' &&
+        item.locationTarget !== 'all' &&
+        item.locationTarget !== location
       ) {
         return false;
       }
@@ -270,6 +285,7 @@ export const presetRepository = {
       description: preset.description,
       focusTag: preset.focusTag,
       genderTarget: preset.genderTarget,
+      locationTarget: preset.locationTarget,
       isPublic: false,
       items: preset.items,
     });

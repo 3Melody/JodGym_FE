@@ -16,6 +16,14 @@ export type PresetFocusTag = z.infer<typeof presetFocusTagSchema>;
 export const presetGenderTargetSchema = z.enum(['male', 'female', 'all']);
 export type PresetGenderTarget = z.infer<typeof presetGenderTargetSchema>;
 
+export const presetLocationTargetSchema = z.enum([
+  'all',
+  'gym',
+  'home_bodyweight',
+  'home_equipped',
+]);
+export type PresetLocationTarget = z.infer<typeof presetLocationTargetSchema>;
+
 export const workoutPresetItemSchema = z.object({
   exerciseId: uuidSchema,
   exerciseName: z.string().trim().min(1).max(120),
@@ -37,6 +45,7 @@ export const workoutPresetSchema = syncTimestampsSchema.extend({
   description: z.string().max(500).nullable().default(null),
   focusTag: presetFocusTagSchema.default('general'),
   genderTarget: presetGenderTargetSchema.default('all'),
+  locationTarget: presetLocationTargetSchema.default('all'),
   isPublic: z.boolean().default(false),
   isSystemCoach: z.boolean().optional().default(false),
   cloneCount: z.number().int().min(0).default(0),
@@ -50,6 +59,7 @@ export const saveWorkoutPresetInputSchema = z.object({
   description: z.string().trim().max(500).nullable().optional(),
   focusTag: presetFocusTagSchema.default('general'),
   genderTarget: presetGenderTargetSchema.default('all'),
+  locationTarget: presetLocationTargetSchema.default('all'),
   isPublic: z.boolean().default(false),
   items: z.array(workoutPresetItemSchema).min(1, 'กรุณาเลือกอย่างน้อย 1 ท่า').max(30),
 });

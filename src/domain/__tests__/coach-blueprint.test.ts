@@ -59,4 +59,49 @@ describe('Coach Blueprint Engine', () => {
     });
     expect(tinyCut.targetKcal).toBeGreaterThanOrEqual(1250);
   });
+
+  it('builds strictly bodyweight-only routines for home users with no equipment', () => {
+    const homeBw = calculateCoachBlueprint({
+      gender: 'male',
+      age: 26,
+      heightCm: 175,
+      bodyweightKg: 68,
+      trainingDaysPerWeek: 4,
+      physiqueGoal: 'v_taper',
+      trainingLocation: 'home',
+      homeEquipment: [],
+    });
+
+    expect(homeBw.trainingLocation).toBe('home');
+    expect(homeBw.starterPresets.length).toBe(2);
+    for (const preset of homeBw.starterPresets) {
+      expect(preset.locationTarget).toBe('home_bodyweight');
+      expect(
+        preset.items.every((it) => it.equipmentType === 'bodyweight'),
+      ).toBe(true);
+    }
+  });
+
+  it('tailors home routines strictly to owned equipment (e.g. dumbbells)', () => {
+    const homeDb = calculateCoachBlueprint({
+      gender: 'female',
+      age: 24,
+      heightCm: 162,
+      bodyweightKg: 52,
+      trainingDaysPerWeek: 3,
+      physiqueGoal: 'hourglass_glutes',
+      trainingLocation: 'home',
+      homeEquipment: ['dumbbell'],
+    });
+
+    expect(homeDb.starterPresets.length).toBe(2);
+    for (const preset of homeDb.starterPresets) {
+      expect(preset.locationTarget).toBe('home_equipped');
+      expect(
+        preset.items.every(
+          (it) => it.equipmentType === 'dumbbell' || it.equipmentType === 'bodyweight',
+        ),
+      ).toBe(true);
+    }
+  });
 });

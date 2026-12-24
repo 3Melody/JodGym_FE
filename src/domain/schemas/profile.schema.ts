@@ -20,6 +20,18 @@ export const physiqueGoalSchema = z.enum([
 ]);
 export type PhysiqueGoal = z.infer<typeof physiqueGoalSchema>;
 
+export const trainingLocationSchema = z.enum(['gym', 'home']);
+export type TrainingLocation = z.infer<typeof trainingLocationSchema>;
+
+export const homeEquipmentItemSchema = z.enum([
+  'dumbbell',
+  'barbell',
+  'pullup_bar',
+  'band',
+  'bench',
+]);
+export type HomeEquipmentItem = z.infer<typeof homeEquipmentItemSchema>;
+
 export const profileSchema = syncTimestampsSchema.extend({
   id: uuidSchema,
   userId: uuidSchema,
@@ -37,6 +49,8 @@ export const profileSchema = syncTimestampsSchema.extend({
   heightCm: z.number().min(100).max(250).nullable().default(null),
   trainingDaysPerWeek: z.number().int().min(1).max(7).nullable().default(null),
   physiqueGoal: physiqueGoalSchema.nullable().default(null),
+  trainingLocation: trainingLocationSchema.default('gym'),
+  homeEquipment: z.array(homeEquipmentItemSchema).max(10).default([]),
   onboardingCompleted: z.boolean().default(false),
 });
 
@@ -57,6 +71,8 @@ export const updateProfileGoalsInputSchema = z.object({
   heightCm: z.number().min(100).max(250).nullable().optional(),
   trainingDaysPerWeek: z.number().int().min(1).max(7).nullable().optional(),
   physiqueGoal: physiqueGoalSchema.nullable().optional(),
+  trainingLocation: trainingLocationSchema.optional(),
+  homeEquipment: z.array(homeEquipmentItemSchema).max(10).optional(),
   onboardingCompleted: z.boolean().optional(),
 });
 

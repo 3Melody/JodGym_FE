@@ -18,7 +18,13 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { getArchetypeMeta, type PhysiqueGoal, type WorkoutPreset } from '@/domain';
+import {
+  getArchetypeMeta,
+  type PhysiqueGoal,
+  PRESET_LOCATION_LABELS,
+  type PresetLocationTarget,
+  type WorkoutPreset,
+} from '@/domain';
 import {
   useCommunityPresets,
   usePresetMutations,
@@ -30,8 +36,12 @@ const FILTER_CHIPS: ReadonlyArray<{
   label: string;
   focus?: string;
   gender?: 'male' | 'female' | 'all';
+  location?: PresetLocationTarget;
 }> = [
   { id: 'all', label: 'ทั้งหมด' },
+  { id: 'home_bodyweight', label: 'ที่บ้าน (มือเปล่า)', location: 'home_bodyweight' },
+  { id: 'home_equipped', label: 'ที่บ้าน (มีอุปกรณ์)', location: 'home_equipped' },
+  { id: 'gym', label: 'ที่ยิม', location: 'gym' },
   { id: 'male', label: 'ผู้ชาย', gender: 'male' },
   { id: 'female', label: 'ผู้หญิง', gender: 'female' },
   { id: 'v_taper', label: 'V-Taper', focus: 'v_taper' },
@@ -52,6 +62,7 @@ export function PresetsExplorerScreen() {
   const { data: presets = [], isLoading } = useCommunityPresets({
     focus: activeFilter?.focus,
     gender: activeFilter?.gender,
+    location: activeFilter?.location,
     q: search,
   });
 
@@ -170,6 +181,9 @@ export function PresetsExplorerScreen() {
                           โดย {preset.authorName}
                         </span>
                       )}
+                      <span className="inline-flex items-center gap-1 rounded-full bg-fill/[0.08] px-2 py-0.5 text-[11px] font-medium text-foreground/80">
+                        {PRESET_LOCATION_LABELS[preset.locationTarget ?? 'all']}
+                      </span>
                       <span className="inline-flex items-center gap-1 text-[11px] tabular-nums text-muted-foreground">
                         <Users className="h-3 w-3" />
                         {preset.cloneCount.toLocaleString('en-US')}

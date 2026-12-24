@@ -45,8 +45,8 @@ describe('Timestamp Rest Timer, Weight Units & Seed Schemas', () => {
     expect(formatWeightDisplay(100, 'imperial')).toBe('220.46 lbs');
   });
 
-  it('validates all 34 seeded bilingual system exercises against strict Zod exerciseSchema', () => {
-    expect(LOCAL_SYSTEM_EXERCISES_SEED.length).toBe(34);
+  it('validates all 52 seeded bilingual system exercises against strict Zod exerciseSchema', () => {
+    expect(LOCAL_SYSTEM_EXERCISES_SEED.length).toBe(52);
     for (const seedEx of LOCAL_SYSTEM_EXERCISES_SEED) {
       const parsed = exerciseSchema.safeParse(seedEx);
       expect(parsed.success).toBe(true);
