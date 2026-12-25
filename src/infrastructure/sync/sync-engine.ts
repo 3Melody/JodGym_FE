@@ -212,6 +212,7 @@ class OfflineSyncEngine {
         localDb.workout_sets,
         localDb.food_items,
         localDb.food_logs,
+        localDb.body_checkins,
         localDb.sync_outbox,
       ],
       async () => {
@@ -235,6 +236,9 @@ class OfflineSyncEngine {
         }
         for (const row of applied.food_logs) {
           await localDb.food_logs.put({ ...row, _syncState: 'synced' });
+        }
+        for (const row of applied.body_checkins ?? []) {
+          await localDb.body_checkins.put({ ...row, _syncState: 'synced' });
         }
 
         // Remove outbox entry ONLY if no newer local mutation arrived during the HTTP flight!
@@ -287,6 +291,7 @@ class OfflineSyncEngine {
         localDb.workout_sets,
         localDb.food_items,
         localDb.food_logs,
+        localDb.body_checkins,
         localDb.sync_outbox,
       ],
       async () => {
@@ -351,6 +356,11 @@ class OfflineSyncEngine {
         for (const row of changes.food_logs) {
           if (await checkGuard('food_logs', row.id, row.updatedAt)) {
             await localDb.food_logs.put({ ...row, _syncState: 'synced' });
+          }
+        }
+        for (const row of changes.body_checkins ?? []) {
+          if (await checkGuard('body_checkins', row.id, row.updatedAt)) {
+            await localDb.body_checkins.put({ ...row, _syncState: 'synced' });
           }
         }
       },

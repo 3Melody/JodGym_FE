@@ -21,8 +21,10 @@ import {
 } from '@/components/ui/dialog';
 import { Input, Label } from '@/components/ui/input';
 import {
+  type CheckinFrequency,
   getArchetypeMeta,
   type GoalType,
+  THAI_WEEKDAYS,
   type UnitSystem,
 } from '@/domain';
 import {
@@ -64,6 +66,10 @@ export function SettingsScreen() {
   const [targetFatG, setTargetFatG] = useState('70');
   const [bodyweightKg, setBodyweightKg] = useState('');
   const [defaultRestSeconds, setDefaultRestSeconds] = useState('90');
+  const [checkinFrequency, setCheckinFrequency] =
+    useState<CheckinFrequency>('weekly');
+  const [checkinWeekday, setCheckinWeekday] = useState(0);
+  const [checkinMonthDay, setCheckinMonthDay] = useState(1);
   const [savedNotice, setSavedNotice] = useState(false);
 
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -83,6 +89,9 @@ export function SettingsScreen() {
     setTargetFatG(String(profile.targetFatG));
     setBodyweightKg(profile.bodyweightKg ? String(profile.bodyweightKg) : '');
     setDefaultRestSeconds(String(profile.defaultRestSeconds));
+    setCheckinFrequency(profile.checkinFrequency ?? 'weekly');
+    setCheckinWeekday(profile.checkinWeekday ?? 0);
+    setCheckinMonthDay(profile.checkinMonthDay ?? 1);
   }, [profile]);
 
   async function handleSaveGoals(e: React.FormEvent) {
@@ -97,6 +106,9 @@ export function SettingsScreen() {
       targetFatG: Math.max(0, Math.round(Number(targetFatG) || 70)),
       bodyweightKg: bodyweightKg.trim() ? Number(bodyweightKg) : null,
       defaultRestSeconds: Math.max(15, Math.round(Number(defaultRestSeconds) || 90)),
+      checkinFrequency,
+      checkinWeekday,
+      checkinMonthDay,
     });
     setSavedNotice(true);
     setTimeout(() => setSavedNotice(false), 2000);
@@ -393,6 +405,76 @@ export function SettingsScreen() {
                   className="tabular-nums"
                 />
               </div>
+            </div>
+
+            <div className="space-y-2.5 rounded-2xl bg-fill/[0.04] p-3.5">
+              <Label className="text-xs font-bold">การแจ้งเตือนบันทึกค่าร่างกาย</Label>
+              <div className="grid grid-cols-3 gap-1 rounded-2xl bg-fill/[0.07] p-1">
+                {(
+                  [
+                    { id: 'weekly', label: 'ทุกสัปดาห์' },
+                    { id: 'monthly', label: 'ทุกเดือน' },
+                    { id: 'off', label: 'ปิดเตือน' },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setCheckinFrequency(opt.id)}
+                    className={`min-h-[38px] rounded-xl text-xs font-semibold transition-colors ${
+                      checkinFrequency === opt.id
+                        ? 'bg-primary text-primary-foreground'
+                        : 'text-muted-foreground'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+
+              {checkinFrequency === 'weekly' && (
+                <div className="space-y-1.5">
+                  <Label className="text-[11px] text-muted-foreground">
+                    เลือกวันสุดสัปดาห์ / วันที่ต้องการเตือน
+                  </Label>
+                  <div className="grid grid-cols-7 gap-1">
+                    {THAI_WEEKDAYS.map((d) => (
+                      <button
+                        key={d.id}
+                        type="button"
+                        onClick={() => setCheckinWeekday(d.id)}
+                        className={`min-h-[38px] rounded-xl text-xs font-bold transition-colors ${
+                          checkinWeekday === d.id
+                            ? 'bg-brand text-white'
+                            : 'bg-fill/[0.07] text-muted-foreground'
+                        }`}
+                      >
+                        {d.short}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {checkinFrequency === 'monthly' && (
+                <div className="flex items-center justify-between gap-2">
+                  <Label htmlFor="setCheckinMonthDay" className="text-xs text-muted-foreground">
+                    เตือนทุกวันที่
+                  </Label>
+                  <select
+                    id="setCheckinMonthDay"
+                    value={checkinMonthDay}
+                    onChange={(e) => setCheckinMonthDay(Number(e.target.value))}
+                    className="h-10 rounded-xl bg-fill/[0.08] px-3 text-xs font-bold tabular-nums focus:outline-none"
+                  >
+                    {Array.from({ length: 28 }, (_, idx) => idx + 1).map((day) => (
+                      <option key={day} value={day}>
+                        วันที่ {day}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
             </div>
 
             <Button type="submit" className="w-full" disabled={updateProfile.isPending}>

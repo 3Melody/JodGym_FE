@@ -32,6 +32,9 @@ export const homeEquipmentItemSchema = z.enum([
 ]);
 export type HomeEquipmentItem = z.infer<typeof homeEquipmentItemSchema>;
 
+export const checkinFrequencySchema = z.enum(['weekly', 'monthly', 'off']);
+export type CheckinFrequency = z.infer<typeof checkinFrequencySchema>;
+
 export const profileSchema = syncTimestampsSchema.extend({
   id: uuidSchema,
   userId: uuidSchema,
@@ -52,6 +55,9 @@ export const profileSchema = syncTimestampsSchema.extend({
   trainingLocation: trainingLocationSchema.default('gym'),
   homeEquipment: z.array(homeEquipmentItemSchema).max(10).default([]),
   onboardingCompleted: z.boolean().default(false),
+  checkinFrequency: checkinFrequencySchema.default('weekly'),
+  checkinWeekday: z.number().int().min(0).max(6).default(0),
+  checkinMonthDay: z.number().int().min(1).max(28).default(1),
 });
 
 export type Profile = z.infer<typeof profileSchema>;
@@ -74,6 +80,9 @@ export const updateProfileGoalsInputSchema = z.object({
   trainingLocation: trainingLocationSchema.optional(),
   homeEquipment: z.array(homeEquipmentItemSchema).max(10).optional(),
   onboardingCompleted: z.boolean().optional(),
+  checkinFrequency: checkinFrequencySchema.optional(),
+  checkinWeekday: z.number().int().min(0).max(6).optional(),
+  checkinMonthDay: z.number().int().min(1).max(28).optional(),
 });
 
 export type UpdateProfileGoalsInput = z.infer<typeof updateProfileGoalsInputSchema>;

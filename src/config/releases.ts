@@ -6,13 +6,26 @@ export interface AppReleaseEntry {
   highlights: readonly string[];
 }
 
-export const APP_VERSION = '1.2.0';
+export const APP_VERSION = '1.3.0';
 
 /**
  * Ordered newest-first (`APP_RELEASES[0]` must always match `APP_VERSION` and `package.json`).
  * Written in friendly, jargon-free consumer Thai for the in-app What's New dialog.
  */
 export const APP_RELEASES: readonly AppReleaseEntry[] = [
+  {
+    version: '1.3.0',
+    dateLabel: '25 ธ.ค. 2026',
+    title: 'เริ่มซ้อมตามแผนได้ในแตะเดียว & เตือนเช็กอินค่าร่างกาย',
+    summary:
+      'ปรับหน้าซ้อมให้เข้าใจง่ายสำหรับมือใหม่ กดเริ่มซ้อมตามแผนที่โค้ชจัดให้ได้ทันที พร้อมระบบบันทึกและเตือนกรอกค่าร่างกายรายสัปดาห์/รายเดือน',
+    highlights: [
+      'เพิ่มการ์ด "โปรแกรมซ้อมแนะนำวันนี้" บนหน้าแรก และปรับปุ่มลัดหลักให้เริ่มซ้อมตามแผนได้เลยโดยไม่ต้องเพิ่มท่าเอง',
+      'บันทึกค่าร่างกาย (มีแค่น้ำหนักตัวก็กรอกได้ หรือเพิ่มมวลกล้ามเนื้อ % ไขมัน และรอบเอวได้ตามสะดวก) พร้อมเทียบผลต่างจากครั้งก่อน',
+      'ตั้งค่าแจ้งเตือนเช็กอินร่างกายได้เอง ทั้งแบบทุกสัปดาห์ (เลือกวัน อา.–ส. ได้เอง) หรือทุกเดือน (เลือกวันที่ 1–28)',
+      'ในหน้าซ้อมที่ยังว่างสามารถกดโหลดตารางซ้อมประจำของคุณเข้ามาใส่รอบนั้นได้ทันที',
+    ],
+  },
   {
     version: '1.2.0',
     dateLabel: '24 ธ.ค. 2026',

@@ -1,5 +1,6 @@
 import Dexie, { type Table } from 'dexie';
 import type {
+  BodyCheckin,
   Exercise,
   FoodItem,
   FoodLog,
@@ -44,6 +45,7 @@ export const TABLE_SYNC_PRIORITY: Record<SyncEntityTable, number> = {
   workout_sessions: 3,
   workout_sets: 4,
   food_logs: 4,
+  body_checkins: 3,
 };
 
 export class JodGymLocalDB extends Dexie {
@@ -54,6 +56,7 @@ export class JodGymLocalDB extends Dexie {
   workout_sets!: Table<SyncedRecord<WorkoutSet>, string>;
   food_items!: Table<SyncedRecord<FoodItem>, string>;
   food_logs!: Table<SyncedRecord<FoodLog>, string>;
+  body_checkins!: Table<SyncedRecord<BodyCheckin>, string>;
   sync_outbox!: Table<SyncOutboxEntry, number>;
   sync_meta!: Table<SyncMetaRecord, string>;
 
@@ -86,6 +89,23 @@ export class JodGymLocalDB extends Dexie {
       food_items: 'id, userId, isFavorite, name, updatedAt, deletedAt',
       food_logs:
         'id, userId, loggedDate, mealType, [userId+loggedDate], updatedAt, deletedAt',
+      sync_outbox:
+        '++seq, &[entityTable+entityId], priority, status, nextRetryAt',
+      sync_meta: 'key',
+    });
+
+    this.version(3).stores({
+      profiles: 'id, &userId, updatedAt',
+      exercises: 'id, userId, isSystem, muscleGroup, equipmentType, updatedAt, deletedAt',
+      workout_presets: 'id, userId, isPublic, focusTag, updatedAt, deletedAt',
+      workout_sessions:
+        'id, userId, status, startedAt, [userId+status], updatedAt, deletedAt',
+      workout_sets:
+        'id, userId, sessionId, exerciseId, [sessionId+setOrder], [userId+exerciseId], updatedAt, deletedAt',
+      food_items: 'id, userId, isFavorite, name, updatedAt, deletedAt',
+      food_logs:
+        'id, userId, loggedDate, mealType, [userId+loggedDate], updatedAt, deletedAt',
+      body_checkins: 'id, userId, checkedDate, [userId+checkedDate], updatedAt, deletedAt',
       sync_outbox:
         '++seq, &[entityTable+entityId], priority, status, nextRetryAt',
       sync_meta: 'key',
@@ -162,6 +182,9 @@ export async function ensureLocalBootstrap(
       trainingLocation: existingProfile.trainingLocation ?? 'gym',
       homeEquipment: existingProfile.homeEquipment ?? [],
       onboardingCompleted: existingProfile.onboardingCompleted ?? false,
+      checkinFrequency: existingProfile.checkinFrequency ?? 'weekly',
+      checkinWeekday: existingProfile.checkinWeekday ?? 0,
+      checkinMonthDay: existingProfile.checkinMonthDay ?? 1,
     };
   }
 
@@ -186,6 +209,9 @@ export async function ensureLocalBootstrap(
     trainingLocation: 'gym',
     homeEquipment: [],
     onboardingCompleted: false,
+    checkinFrequency: 'weekly',
+    checkinWeekday: 0,
+    checkinMonthDay: 1,
     createdAt: nowIso,
     updatedAt: nowIso,
     deletedAt: null,
@@ -216,6 +242,7 @@ export async function adoptGuestDataForUser(
       localDb.workout_sets,
       localDb.food_items,
       localDb.food_logs,
+      localDb.body_checkins,
       localDb.sync_outbox,
     ],
     async () => {
@@ -257,6 +284,9 @@ export async function adoptGuestDataForUser(
             trainingLocation: serverProfile.trainingLocation ?? 'gym',
             homeEquipment: serverProfile.homeEquipment ?? [],
             onboardingCompleted: serverProfile.onboardingCompleted ?? false,
+            checkinFrequency: serverProfile.checkinFrequency ?? 'weekly',
+            checkinWeekday: serverProfile.checkinWeekday ?? 0,
+            checkinMonthDay: serverProfile.checkinMonthDay ?? 1,
             _syncState: 'synced',
           });
         }
@@ -340,6 +370,25 @@ export async function adoptGuestDataForUser(
         const migrated = { ...log, userId: cloudUserId, _syncState: 'pending' as const };
         await localDb.food_logs.put(migrated);
         await upsertOutboxInTx('food_logs', migrated.id, migrated, migrated.updatedAt);
+      }
+
+      const guestCheckins = await localDb.body_checkins
+        .where('userId')
+        .equals(GUEST_USER_ID)
+        .toArray();
+      for (const item of guestCheckins) {
+        const migrated = {
+          ...item,
+          userId: cloudUserId,
+          _syncState: 'pending' as const,
+        };
+        await localDb.body_checkins.put(migrated);
+        await upsertOutboxInTx(
+          'body_checkins',
+          migrated.id,
+          migrated,
+          migrated.updatedAt,
+        );
       }
     },
   );

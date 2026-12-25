@@ -4,6 +4,7 @@ import type {
   EquipmentType,
   Exercise,
   MuscleGroup,
+  SaveBodyCheckinInput,
   SaveWorkoutPresetInput,
   SetType,
   StarterPresetTemplate,
@@ -11,6 +12,7 @@ import type {
   WorkoutPreset,
   WorkoutSet,
 } from '@/domain';
+import { bodyCheckinRepository } from '@/infrastructure/repositories/body-checkin.repository';
 import { exerciseRepository } from '@/infrastructure/repositories/exercise.repository';
 import {
   type CommunityPresetFilters,
@@ -75,6 +77,35 @@ export function useCreateCustomExercise() {
       void qc.invalidateQueries({ queryKey: ['exercises-map'] });
     },
   });
+}
+
+export function useBodyCheckins(limit = 52) {
+  const activeUserId = useSyncSessionStore((s) => s.activeUserId);
+  return useQuery({
+    queryKey: ['body-checkins', activeUserId, limit],
+    queryFn: () => bodyCheckinRepository.listCheckins(limit),
+  });
+}
+
+export function useBodyCheckinMutations() {
+  const qc = useQueryClient();
+  const invalidate = () => {
+    void qc.invalidateQueries({ queryKey: ['body-checkins'] });
+    void qc.invalidateQueries({ queryKey: ['profile'] });
+  };
+
+  const saveCheckin = useMutation({
+    mutationFn: (input: SaveBodyCheckinInput) =>
+      bodyCheckinRepository.saveCheckin(input),
+    onSuccess: invalidate,
+  });
+
+  const deleteCheckin = useMutation({
+    mutationFn: (id: string) => bodyCheckinRepository.softDeleteCheckin(id),
+    onSuccess: invalidate,
+  });
+
+  return { saveCheckin, deleteCheckin };
 }
 
 export function useMyPresets() {

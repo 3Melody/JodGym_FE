@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import {
   ArrowDownToLine,
+  BellRing,
   BookmarkPlus,
   CheckCircle2,
   ChevronRight,
@@ -12,6 +13,7 @@ import {
   Pencil,
   Play,
   Plus,
+  Scale,
   Sparkles,
   Timer,
   Trash2,
@@ -21,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import {
+  evaluateCheckinDue,
   type Exercise,
   fromCanonicalKg,
   getArchetypeMeta,
@@ -29,8 +32,10 @@ import {
   type WorkoutPresetItem,
   type WorkoutSet,
 } from '@/domain';
+import { BodyCheckinDialog } from '@/features/body/components/BodyCheckinDialog';
 import {
   useActiveProfile,
+  useBodyCheckins,
   useExerciseMap,
   useInProgressWorkout,
   useMyPresets,
@@ -70,7 +75,6 @@ function greetingForNow(): string {
   return 'สวัสดีตอนเย็น';
 }
 
-/** Drop any "(...)" suffix so internal labels never show up as a person's name. */
 function friendlyName(name: string | null | undefined): string {
   const cleaned = (name ?? '').replace(/\s*\(.*\)\s*$/, '').trim();
   return cleaned || 'นักเพาะกาย';
@@ -80,6 +84,7 @@ export function WorkoutScreen() {
   const { data: profile } = useActiveProfile();
   const { data: activeWorkout, isLoading } = useInProgressWorkout();
   const { data: myPresets = [] } = useMyPresets();
+  const { data: checkins = [] } = useBodyCheckins(12);
   const { data: recentWorkouts = [] } = useRecentWorkouts(30);
   const { data: overloadHistory = [] } = useOverloadHistory();
   const { data: exerciseMap = new Map<string, Exercise>() } = useExerciseMap();
@@ -100,6 +105,7 @@ export function WorkoutScreen() {
     useActiveWorkoutStore();
 
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [checkinOpen, setCheckinOpen] = useState(false);
   const [presetBuilderOpen, setPresetBuilderOpen] = useState(false);
   const [editingPreset, setEditingPreset] = useState<WorkoutPreset | null>(null);
   const [activeSeedPreset, setActiveSeedPreset] = useState<{
@@ -119,6 +125,17 @@ export function WorkoutScreen() {
   const unitLabel = unitSystem === 'imperial' ? 'lbs' : 'kg';
   const defaultRestSeconds = profile?.defaultRestSeconds ?? 90;
   const activeArchetype = getArchetypeMeta(profile?.physiqueGoal);
+
+  const checkinStatus = useMemo(
+    () =>
+      evaluateCheckinDue({
+        frequency: profile?.checkinFrequency ?? 'weekly',
+        weekday: profile?.checkinWeekday ?? 0,
+        monthDay: profile?.checkinMonthDay ?? 1,
+        lastCheckinDateIso: checkins[0]?.checkedDate ?? null,
+      }),
+    [profile?.checkinFrequency, profile?.checkinWeekday, profile?.checkinMonthDay, checkins],
+  );
 
   const groupedExercises = useMemo(() => {
     if (!activeWorkout) return [];
@@ -165,6 +182,27 @@ export function WorkoutScreen() {
     [recentWorkouts, exerciseMap],
   );
 
+  /**
+   * Smartly picks the next recommended workout preset in the user's rotation
+   * (alternates away from whichever preset was completed most recently).
+   */
+  const nextRecommendedPreset = useMemo(() => {
+    if (myPresets.length === 0) return null;
+    if (myPresets.length === 1) return myPresets[0] ?? null;
+
+    const orderedPresets = [...myPresets].sort((a, b) =>
+      a.title.localeCompare(b.title, 'th'),
+    );
+    const lastCompletedName = completedSessions[0]?.session.name?.trim();
+    if (!lastCompletedName) return orderedPresets[0] ?? null;
+
+    const lastIdx = orderedPresets.findIndex(
+      (p) => p.title.trim() === lastCompletedName,
+    );
+    if (lastIdx === -1) return orderedPresets[0] ?? null;
+    return orderedPresets[(lastIdx + 1) % orderedPresets.length] ?? null;
+  }, [myPresets, completedSessions]);
+
   const week = useMemo(() => {
     const cutoff = Date.now() - WEEK_MS;
     const recent = completedSessions.filter(
@@ -203,6 +241,36 @@ export function WorkoutScreen() {
       items,
     });
     setPresetBuilderOpen(true);
+  }
+
+  async function applyPresetIntoBlankActiveSession(preset: WorkoutPreset) {
+    if (!activeWorkout) return;
+    await updateSessionMeta.mutateAsync({
+      sessionId: activeWorkout.session.id,
+      name: preset.title,
+    });
+    for (const item of preset.items) {
+      const ex: Exercise = exerciseMap.get(item.exerciseId) ?? {
+        id: item.exerciseId,
+        userId: profile?.userId ?? null,
+        isSystem: false,
+        name: item.exerciseName,
+        nameTh: item.exerciseNameTh ?? null,
+        muscleGroup: item.muscleGroup,
+        equipmentType: item.equipmentType,
+        notes: null,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        deletedAt: null,
+      };
+      for (let i = 0; i < item.targetSets; i += 1) {
+        await addSet.mutateAsync({
+          sessionId: activeWorkout.session.id,
+          exercise: ex,
+          prefillReps: item.defaultReps,
+        });
+      }
+    }
   }
 
   if (isLoading) {
@@ -270,17 +338,43 @@ export function WorkoutScreen() {
 
         {groupedExercises.length === 0 ? (
           <Card>
-            <CardContent className="space-y-3 py-10 text-center">
+            <CardContent className="space-y-4 py-8 text-center">
               <Dumbbell className="mx-auto h-9 w-9 text-muted-foreground" />
               <div className="space-y-1">
-                <p className="font-semibold">เริ่มจากเลือกท่าแรก</p>
+                <p className="font-semibold">ยังไม่มีท่าในรอบนี้</p>
                 <p className="text-sm text-muted-foreground">
-                  เราจะแสดงค่าครั้งก่อนให้ดูตอนจด
+                  {myPresets.length > 0
+                    ? 'แตะเลือกตารางซ้อมประจำของคุณ หรือเพิ่มทีละท่าได้เลย'
+                    : 'เลือกท่าแรกเพื่อเริ่มจดเซตและดูพัฒนาการครั้งก่อน'}
                 </p>
               </div>
-              <Button onClick={() => setPickerOpen(true)}>
+
+              {myPresets.length > 0 && (
+                <div className="space-y-2 text-left">
+                  {myPresets.slice(0, 3).map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => void applyPresetIntoBlankActiveSession(preset)}
+                      className="flex min-h-[54px] w-full items-center gap-3 rounded-2xl bg-fill/[0.06] px-3.5 py-2.5 text-left active:opacity-75"
+                    >
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand/15 text-brand">
+                        <Play className="h-3.5 w-3.5 fill-current" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold">{preset.title}</p>
+                        <p className="text-xs tabular-nums text-muted-foreground">
+                          {preset.items.length} ท่า · โหลดใส่รอบนี้ทันที
+                        </p>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <Button onClick={() => setPickerOpen(true)} className="w-full">
                 <Plus className="h-4 w-4" />
-                เพิ่มท่า
+                เลือกท่าเองทีละท่า
               </Button>
             </CardContent>
           </Card>
@@ -402,6 +496,7 @@ export function WorkoutScreen() {
     day: 'numeric',
     month: 'short',
   });
+  const latestCheckin = checkins[0] ?? null;
 
   return (
     <div className="min-w-0 space-y-5">
@@ -445,6 +540,101 @@ export function WorkoutScreen() {
         </div>
       </div>
 
+      {/* Body Check-in Alert / Quick Entry */}
+      {checkinStatus.isDue ? (
+        <button
+          type="button"
+          onClick={() => setCheckinOpen(true)}
+          className="flex min-h-[78px] w-full items-center gap-3.5 rounded-3xl bg-brand/12 p-4 text-left ring-1 ring-brand/25 transition-opacity active:opacity-80"
+        >
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand text-white">
+            <BellRing className="h-5 w-5" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-foreground">
+              {checkinStatus.isFirstTime
+                ? 'บันทึกค่าร่างกายเริ่มต้นกันเถอะ'
+                : `ถึงรอบเช็กอินร่างกายแล้ว (${checkinStatus.scheduleLabel})`}
+            </p>
+            <p className="line-clamp-2 text-xs text-muted-foreground">
+              มีแค่น้ำหนักตัวก็กรอกได้ หรือเพิ่มค่ากล้ามเนื้อ/ไขมันเพื่อดูความคืบหน้า
+            </p>
+          </div>
+          <span className="shrink-0 rounded-full bg-brand px-3 py-1.5 text-xs font-bold text-white">
+            กรอกเลย
+          </span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setCheckinOpen(true)}
+          className="glass flex min-h-[60px] w-full items-center gap-3 rounded-3xl px-4 py-3 text-left transition-opacity active:opacity-75"
+        >
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-fill/10">
+            <Scale className="h-4 w-4 text-muted-foreground" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold">
+              ค่าร่างกายล่าสุด{' '}
+              <span className="tabular-nums text-brand">
+                {latestCheckin
+                  ? `${latestCheckin.weightKg.toFixed(1)} kg`
+                  : profile?.bodyweightKg
+                    ? `${profile.bodyweightKg.toFixed(1)} kg`
+                    : 'ยังไม่มีข้อมูล'}
+              </span>
+            </p>
+            <p className="truncate text-xs text-muted-foreground">
+              {checkinStatus.scheduleLabel} · แตะเพื่อกรอกเพิ่มหรือปรับวันเตือน
+            </p>
+          </div>
+          <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" />
+        </button>
+      )}
+
+      {/* Today's Recommended Workout Card (Beginner-Friendly Guided Start!) */}
+      {nextRecommendedPreset && (
+        <div className="glass space-y-3 rounded-3xl p-4">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-xs font-bold text-brand">โปรแกรมซ้อมแนะนำวันนี้</p>
+              <h3 className="mt-0.5 truncate text-lg font-bold tracking-tight">
+                {nextRecommendedPreset.title}
+              </h3>
+              <p className="text-xs tabular-nums text-muted-foreground">
+                จัดไว้ให้ครบ {nextRecommendedPreset.items.length} ท่า ·{' '}
+                {nextRecommendedPreset.items.reduce((s, i) => s + i.targetSets, 0)} เซต
+                · กดเริ่มแล้วจดได้ทันที
+              </p>
+            </div>
+            <span className="shrink-0 rounded-full bg-fill/[0.08] px-2.5 py-1 text-[11px] font-semibold text-foreground/80">
+              ไม่ต้องเพิ่มท่าเอง
+            </span>
+          </div>
+
+          <div className="no-scrollbar flex w-full min-w-0 gap-1.5 overflow-x-auto">
+            {nextRecommendedPreset.items.map((item) => (
+              <span
+                key={item.exerciseId}
+                className="shrink-0 rounded-full bg-fill/[0.06] px-2.5 py-1 text-[11px] tabular-nums text-muted-foreground"
+              >
+                {item.exerciseNameTh || item.exerciseName} ({item.targetSets}×
+                {item.targetRepsLabel})
+              </span>
+            ))}
+          </div>
+
+          <Button
+            size="lg"
+            className="w-full"
+            onClick={() => startFromPreset.mutate(nextRecommendedPreset)}
+          >
+            <Play className="h-4 w-4 fill-current" />
+            เริ่มซ้อมตามแผนนี้เลย
+          </Button>
+        </div>
+      )}
+
       {/* Personal Coach Banner / Active Blueprint Pill */}
       {activeArchetype && profile?.onboardingCompleted ? (
         <Link
@@ -472,7 +662,7 @@ export function WorkoutScreen() {
           to="/coach"
           className="glass flex min-h-[82px] items-center gap-3.5 rounded-3xl p-4 transition-opacity active:opacity-75"
         >
-          <div className="flex -space-x-2 shrink-0">
+          <div className="flex shrink-0 -space-x-2">
             <img
               src="/images/physiques/v_taper.jpg"
               alt="V-Taper"
@@ -618,7 +808,7 @@ export function WorkoutScreen() {
       {/* Quick blank routine shortcuts */}
       <div className="space-y-2">
         <h3 className="px-1 text-sm font-semibold text-muted-foreground">
-          เริ่มเซสชันด่วน
+          เริ่มเซสชันเปล่า (เลือกท่าเอง)
         </h3>
         <div className="glass grid grid-cols-4 divide-x divide-fill/10 overflow-hidden rounded-3xl">
           {ROUTINES.map(({ name, label, icon: Icon }) => (
@@ -626,7 +816,7 @@ export function WorkoutScreen() {
               key={name}
               type="button"
               onClick={() => startSession.mutate({ name })}
-              className="flex min-h-[80px] flex-col items-center justify-center gap-2 text-sm font-medium active:bg-fill/10"
+              className="flex min-h-[76px] flex-col items-center justify-center gap-1.5 text-sm font-medium active:bg-fill/10"
             >
               <Icon className="h-5 w-5 text-muted-foreground" />
               {label}
@@ -641,7 +831,7 @@ export function WorkoutScreen() {
 
         {completedSessions.length === 0 ? (
           <div className="glass rounded-3xl px-5 py-8 text-center text-sm text-muted-foreground">
-            ยังไม่มีประวัติ กด “เริ่มซ้อม” หรือเลือกตารางซ้อมประจำด้านบนได้เลย
+            ยังไม่มีประวัติ กด “เริ่มซ้อมตามแผน” ด้านบนเพื่อจดครั้งแรกได้เลย
           </div>
         ) : (
           <div className="glass divide-y divide-fill/5 rounded-3xl px-4">
@@ -680,19 +870,27 @@ export function WorkoutScreen() {
         )}
       </div>
 
-      {/* Floating primary action (hidden while rest timer sheet is visible) */}
+      {/* Floating primary action — launches recommended preset directly when available */}
       {!restTimer.isRunning && (
         <div className="pointer-events-none fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-1/2 z-20 flex w-full max-w-[430px] -translate-x-1/2 justify-center">
           <button
             type="button"
-            onClick={() => startSession.mutate({})}
+            onClick={() => {
+              if (nextRecommendedPreset) {
+                startFromPreset.mutate(nextRecommendedPreset);
+              } else {
+                startSession.mutate({});
+              }
+            }}
             className="pointer-events-auto flex min-h-[52px] items-center gap-2 rounded-full bg-primary px-8 text-base font-semibold text-primary-foreground shadow-xl active:scale-[0.98]"
           >
             <Play className="h-4 w-4 fill-current" />
-            เริ่มซ้อม
+            {nextRecommendedPreset ? 'เริ่มซ้อมตามแผน' : 'เริ่มซ้อม'}
           </button>
         </div>
       )}
+
+      <BodyCheckinDialog open={checkinOpen} onOpenChange={setCheckinOpen} />
 
       <PresetBuilderDialog
         open={presetBuilderOpen}

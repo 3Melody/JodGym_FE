@@ -121,6 +121,7 @@ export const authApi = {
         localDb.workout_sets,
         localDb.food_items,
         localDb.food_logs,
+        localDb.body_checkins,
         localDb.sync_outbox,
         localDb.sync_meta,
       ],
@@ -133,6 +134,7 @@ export const authApi = {
           localDb.workout_sets.clear(),
           localDb.food_items.clear(),
           localDb.food_logs.clear(),
+          localDb.body_checkins.clear(),
           localDb.sync_outbox.clear(),
           localDb.sync_meta.clear(),
         ]);

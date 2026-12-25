@@ -1,5 +1,7 @@
+export * from './body/checkin-reminder';
 export * from './coach/coach-blueprint';
 export * from './nutrition/macro-calculator';
+export * from './schemas/body-checkin.schema';
 export * from './schemas/common.schema';
 export * from './schemas/exercise.schema';
 export * from './schemas/nutrition.schema';

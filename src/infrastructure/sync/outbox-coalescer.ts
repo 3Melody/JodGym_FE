@@ -1,4 +1,5 @@
 import type {
+  BodyCheckin,
   Exercise,
   FoodItem,
   FoodLog,
@@ -57,6 +58,7 @@ export function buildSyncPushPayload(
     workout_sets: [],
     food_items: [],
     food_logs: [],
+    body_checkins: [],
   };
 
   for (const entry of orderedEntries) {
@@ -84,6 +86,9 @@ export function buildSyncPushPayload(
         break;
       case 'food_logs':
         payload.food_logs.push(clean as unknown as FoodLog);
+        break;
+      case 'body_checkins':
+        payload.body_checkins.push(clean as unknown as BodyCheckin);
         break;
     }
   }
